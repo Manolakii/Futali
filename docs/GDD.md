@@ -89,7 +89,7 @@ Con el stick izquierdo (el mismo con el que te movés), con **ayuda automática 
 | Tiro (mantener = cargado; solo carga con la pelota cerca) | X | Espacio |
 | Tiro colocado | RB + X [decidido] | I + Espacio |
 | Globo | Y | K |
-| Barrida | B | L |
+| Barrida (sin pelota) / pase aéreo o centro (con la pelota cerca) | B [decidido 2026-11-28] | L |
 | Sprint | RT (gatillo derecho) | Shift izquierdo |
 | Habilidad | LB (antes RB; ver `DECISIONES.md`) | E |
 | Pausa | Start | Esc |

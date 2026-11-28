@@ -296,3 +296,17 @@ Cómo se anota:
   - Carteles: "¡CABEZAZO!", "¡VOLEA!", "¡¡CHILENA!!".
 - **La IA** también remata de aire las pelotas que vienen de su compañero en ataque.
 - **Medición:** en 90 s de partido solo de IA hubo 6 goles, 16 tiros, 9 pases y 3 atajadas (`tests/sim/sim_ai_match.gd`).
+
+## 2026-11-28 — IA más inteligente y B para el pase aéreo
+
+### Decidido
+
+- **B con la pelota es el pase aéreo (centro); sin pelota sigue siendo barrida.** *(Reemplaza R1 + A para el pase aéreo.)* R1 queda solo para el colocado.
+- **La IA compañera tiene que ser más inteligente:** no presionar a su propio arquero cuando tiene la pelota, y ofrecerse bien (no esconderse ni irse para atrás) cuando el compañero la lleva.
+
+### Asumido
+
+- **Cuando nuestro arquero tiene la pelota,** la IA se abre a un costado en nuestra mitad para recibir el saque. Si la tiene el arquero rival, vuelve a defender.
+- **Cuando un compañero (o nuestro arquero) la patea hacia ella,** la IA sale a recibirla en sprint.
+- **Cuando un compañero la lleva,** la IA prueba 12 lugares adelante y a los costados y elige el más libre: pasillo del pase limpio, lejos de los rivales, un poco más adelante, fuera del área del arquero rival y sin cambiar de idea a cada rato.
+- **Arreglo de una regla:** con A, B o X ya no se puede patear una pelota que lleva un rival. Era una forma escondida de "robar tocándola", que contradecía la regla decidida. Si la lleva un rival, B es barrida y A es empujón. Lo encontró la simulación de partido solo de IA: aparecían "pases aéreos" que en realidad eran intentos de barrida.
