@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GoalkeeperCommon" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goalkeeper_common.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+area_width = 7.0
+area_length = 4.0
+follow_delay = 0.15
+shot_detect_min_speed = 7.0
+shot_max_time = 1.6
+cross_angle_deg = 35.0
+lob_height = 1.2
+goal_margin = 0.5
+dive_down_distance = 0.6
+parry_speed_mult = 0.5
+rebound_speed_min = 6.0
+rebound_speed_max = 10.0
+retouch_delay = 0.4
+hold_time = 1.0
+throw_speed = 18.0
+throw_lift = 1.5
+hold_clear_radius = 2.0
+marking_radius = 4.0

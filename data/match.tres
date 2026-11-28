@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MatchSettings" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/match_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+duration_seconds = 180.0
+golden_goal = true
+celebration_time = 2.5
+celebration_min_time = 0.4
+kickoff_lock_time = 1.0
+kickoff_distance = 0.9
+golden_goal_banner_time = 2.5
+result_input_delay = 1.0

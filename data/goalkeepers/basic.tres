@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GoalkeeperStats" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goalkeeper_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"basic"
+display_name = "Arquero"
+body_radius = 0.55
+body_height = 2.1
+line_distance = 1.1
+lateral_speed = 5.2
+rush_speed = 0.0
+dive_reach = 1.15
+height_reach = 2.25
+reaction_base = 0.19
+reaction_cross_extra = 0.09
+reaction_lob_extra = 0.15
+blind_side_extra = 0.0
+blind_side_reach_mult = 1.0
+ground_time = 0.65
+catch_max_speed = 20.0
+parry_max_speed = 30.0
+blunder_chance = 0.0
