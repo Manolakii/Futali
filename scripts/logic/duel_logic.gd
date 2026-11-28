@@ -40,3 +40,27 @@ static func first_tackle_contact(ball_hit: bool, ball_distance: float, victim_hi
 			best = victim_distance[i]
 			result = i
 	return result
+
+
+## ¿Esta barrida viene hacia mí? (cerca y con la dirección apuntándome)
+static func tackle_threatens(target: Vector2, foot: Vector2, slide_dir: Vector2, max_distance: float, max_angle_deg: float) -> bool:
+	var to: Vector2 = target - foot
+	if to.length() > max_distance or slide_dir.length_squared() < 1e-8:
+		return false
+	if to.length() < 0.001:
+		return true
+	return rad_to_deg(absf(slide_dir.angle_to(to))) <= max_angle_deg
+
+
+## Para dónde amagar una barrida: de costado, hacia el lado en el que ya estoy
+## respecto de la línea de la barrida (así salgo de ella más rápido).
+static func dodge_direction(target: Vector2, foot: Vector2, slide_dir: Vector2) -> Vector2:
+	var side: Vector2 = slide_dir.normalized().orthogonal()
+	if (target - foot).dot(side) < 0.0:
+		side = -side
+	return side
+
+
+## ¿El golpe contra la pared aturde? `into_wall` es la velocidad del empujón hacia la pared.
+static func wall_stuns(into_wall: float, min_speed: float) -> bool:
+	return into_wall >= min_speed and min_speed > 0.0

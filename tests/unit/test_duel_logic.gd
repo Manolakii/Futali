@@ -52,3 +52,24 @@ func test_tackle_player_first() -> void:
 	var hit: Array[bool] = [false, true]
 	var dist: Array[float] = [2.0, 0.5]
 	assert_eq(DuelLogic.first_tackle_contact(true, 0.55, hit, dist), 1)
+
+
+func test_tackle_threatens_when_aimed_at_me() -> void:
+	assert_true(DuelLogic.tackle_threatens(Vector2(2, 0), Vector2.ZERO, Vector2.RIGHT, 3.0, 40.0))
+	assert_false(DuelLogic.tackle_threatens(Vector2(2, 0), Vector2.ZERO, Vector2.LEFT, 3.0, 40.0), "va para el otro lado")
+	assert_false(DuelLogic.tackle_threatens(Vector2(5, 0), Vector2.ZERO, Vector2.RIGHT, 3.0, 40.0), "muy lejos")
+	assert_false(DuelLogic.tackle_threatens(Vector2(0, 2), Vector2.ZERO, Vector2.RIGHT, 3.0, 40.0), "de costado")
+
+
+func test_dodge_goes_sideways_out_of_the_line() -> void:
+	var d: Vector2 = DuelLogic.dodge_direction(Vector2(2, 0.3), Vector2.ZERO, Vector2.RIGHT)
+	assert_almost_eq(d.x, 0.0, 0.001, "de costado")
+	assert_gt(d.y, 0.0, "para el lado donde ya estaba")
+	d = DuelLogic.dodge_direction(Vector2(2, -0.3), Vector2.ZERO, Vector2.RIGHT)
+	assert_lt(d.y, 0.0)
+
+
+func test_wall_stun_threshold() -> void:
+	assert_true(DuelLogic.wall_stuns(3.0, 2.0))
+	assert_false(DuelLogic.wall_stuns(1.0, 2.0), "suave no aturde")
+	assert_false(DuelLogic.wall_stuns(5.0, 0.0), "apagado")
