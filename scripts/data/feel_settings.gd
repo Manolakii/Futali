@@ -11,9 +11,25 @@ extends Resource
 @export_range(0.0, 0.3, 0.005) var hitstop_tackle: float
 @export_range(0.0, 0.3, 0.005) var hitstop_one_timer: float
 @export_range(0.0, 0.3, 0.005) var hitstop_aerial: float
-## La chilena va en cámara lenta: a esta velocidad, durante este tiempo (real).
-@export_range(0.05, 1.0, 0.05) var chilena_slowmo_scale: float
-@export_range(0.0, 2.0, 0.05) var chilena_slowmo_time: float
+@export_group("Jugada épica (cámara lenta)")
+## Velocidad del juego durante la jugada épica.
+@export_range(0.05, 1.0, 0.01) var epic_time_scale: float
+## Carga mínima (0 a 1) para que un tiro cargado sea "bombazo".
+@export_range(0.0, 1.0, 0.05) var epic_min_power: float
+## Solo si patea a menos de esto del arco.
+@export_range(3.0, 30.0, 0.5) var epic_max_distance: float
+## Margen a los costados y arriba del arco (para los que pegan en el palo).
+@export_range(0.0, 2.0, 0.05) var epic_post_margin: float
+## Como mucho dura esto (segundos reales).
+@export_range(0.3, 5.0, 0.1) var epic_max_time: float
+## Si es gol, sigue lenta esto más (segundos reales), para verla entrar.
+@export_range(0.0, 2.0, 0.05) var epic_goal_tail: float
+## Entre una jugada épica y otra, como mínimo esto (segundos reales).
+@export_range(0.0, 30.0, 0.5) var epic_cooldown: float
+## La cámara se acerca: distancia × esto (1 = no se acerca).
+@export_range(0.3, 1.0, 0.05) var epic_camera_zoom: float
+## Cuánto se corre la cámara hacia la pelota (0 = nada, 1 = la centra).
+@export_range(0.0, 1.0, 0.05) var epic_camera_follow: float
 @export_group("Sacudida de cámara")
 @export_range(0.0, 1.0, 0.01) var shake_aerial: float
 @export_range(0.0, 1.0, 0.01) var shake_one_timer: float

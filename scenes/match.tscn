@@ -9,7 +9,6 @@
 [ext_resource type="Script" path="res://scripts/game/hud.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/debug/debug_panel.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/game/match_flow.gd" id="9"]
-[ext_resource type="Script" path="res://scripts/game/super_duel.gd" id="10"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -45,26 +44,21 @@ script = ExtResource("9")
 ball = NodePath("../Ball")
 field_play = NodePath("../FieldPlay")
 
-[node name="SuperDuel" type="Node" parent="." node_paths=PackedStringArray("field_play", "ball")]
-script = ExtResource("10")
-field_play = NodePath("../FieldPlay")
-ball = NodePath("../Ball")
-
 [node name="Camera" type="Camera3D" parent="."]
 current = true
 script = ExtResource("5")
 
-[node name="FeelFx" type="Node" parent="." node_paths=PackedStringArray("camera_rig")]
+[node name="FeelFx" type="Node" parent="." node_paths=PackedStringArray("camera_rig", "ball")]
 script = ExtResource("6")
 camera_rig = NodePath("../Camera")
+ball = NodePath("../Ball")
 
-[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("field_play", "ball", "camera", "match_flow", "super_duel")]
+[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("field_play", "ball", "camera", "match_flow")]
 script = ExtResource("7")
 field_play = NodePath("../FieldPlay")
 ball = NodePath("../Ball")
 camera = NodePath("../Camera")
 match_flow = NodePath("../MatchFlow")
-super_duel = NodePath("../SuperDuel")
 
 [node name="DebugPanel" type="CanvasLayer" parent="."]
 script = ExtResource("8")

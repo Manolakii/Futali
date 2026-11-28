@@ -1,13 +1,19 @@
 class_name FeelFx
 extends Node
-## Reacciona a los eventos con "feel": hitstop, sacudida de cámara y partículas.
+## Reacciona a los eventos con "feel": hitstop, sacudida de cámara, partículas y
+## la jugada épica (cámara lenta desde que patea hasta que se define el tiro).
+## Es el único que toca Engine.time_scale.
 
 @export var camera_rig: CameraRig
+@export var ball: Ball
 
 var _hitstop_until_usec: int = 0
-## Cámara lenta (la chilena): hasta cuándo y a qué velocidad.
-var _slowmo_until_usec: int = 0
-var _slowmo_scale: float = 1.0
+## Jugada épica en curso: quién pateó, cuándo empezó, y si ya fue gol (cuándo termina).
+var _epic_active: bool = false
+var _epic_kicker: Node = null
+var _epic_start_usec: int = 0
+var _epic_end_usec: int = 0
+var _epic_ready_usec: int = 0
 
 
 func _ready() -> void:
@@ -17,14 +23,13 @@ func _ready() -> void:
 	Events.player_tackled.connect(_on_player_tackled)
 	Events.one_touch_kick.connect(_on_one_touch_kick)
 	Events.aerial_strike.connect(_on_aerial_strike)
-	Events.super_shot_fired.connect(_on_super_shot_fired)
 
 
 func hitstop(duration: float) -> void:
 	if duration <= 0.0:
 		return
-	Engine.time_scale = Balance.feel.hitstop_time_scale
 	_hitstop_until_usec = maxi(_hitstop_until_usec, Time.get_ticks_usec() + int(duration * 1_000_000.0))
+	_apply_time_scale()
 
 
 func shake(amount: float) -> void:
@@ -32,30 +37,87 @@ func shake(amount: float) -> void:
 		camera_rig.add_shake(amount)
 
 
-## Cámara lenta por `seconds` de tiempo real.
-func slowmo(scale: float, seconds: float) -> void:
-	if seconds <= 0.0:
-		return
-	_slowmo_scale = scale
-	_slowmo_until_usec = Time.get_ticks_usec() + int(seconds * 1_000_000.0)
-	if _hitstop_until_usec == 0:
-		Engine.time_scale = scale
+func is_epic() -> bool:
+	return _epic_active
+
+
+## La velocidad del juego sale de acá: hitstop > jugada épica > normal.
+func _apply_time_scale() -> void:
+	var now: int = Time.get_ticks_usec()
+	if _hitstop_until_usec > now:
+		Engine.time_scale = Balance.feel.hitstop_time_scale
+	elif _epic_active:
+		Engine.time_scale = Balance.feel.epic_time_scale
+	else:
+		Engine.time_scale = 1.0
 
 
 func _process(_delta: float) -> void:
 	var now: int = Time.get_ticks_usec()
 	if _hitstop_until_usec > 0 and now >= _hitstop_until_usec:
 		_hitstop_until_usec = 0
-		Engine.time_scale = _slowmo_scale if _slowmo_until_usec > now else 1.0
-	if _slowmo_until_usec > 0 and now >= _slowmo_until_usec:
-		_slowmo_until_usec = 0
-		_slowmo_scale = 1.0
-		if _hitstop_until_usec == 0:
-			Engine.time_scale = 1.0
+	if _epic_active and _epic_should_end(now):
+		_end_epic()
+	_apply_time_scale()
 
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+
+
+# --- Jugada épica ---
+
+## Si la patada lo merece (chilena, volea o bombazo al arco o al palo), arranca
+## la cámara lenta, que dura hasta que el tiro se define.
+func _maybe_start_epic(kind: StringName, power: float) -> void:
+	if ball == null or _epic_active or Time.get_ticks_usec() < _epic_ready_usec:
+		return
+	var feel: FeelSettings = Balance.feel
+	var f: FieldSettings = Balance.field
+	var bs := ball.state
+	if absf(bs.velocity.x) < 1.0:
+		return
+	var goal_x: float = signf(bs.velocity.x) * f.length * 0.5
+	var c := GoalkeeperLogic.predict_crossing_curved(bs.position, bs.height, bs.velocity, bs.vertical_speed, bs.spin, goal_x, Balance.ball.gravity, 2.5)
+	var on_target: bool = EpicLogic.heads_to_goal(c, f.goal_width * 0.5, f.goal_height, Balance.ball.radius * 2.0, feel.epic_post_margin)
+	var distance: float = bs.position.distance_to(Vector2(goal_x, 0.0))
+	if not EpicLogic.is_epic(kind, power, feel.epic_min_power, on_target, distance, feel.epic_max_distance):
+		return
+	_epic_active = true
+	_epic_kicker = ball.last_kicker
+	_epic_start_usec = Time.get_ticks_usec()
+	_epic_end_usec = 0
+	if camera_rig != null:
+		camera_rig.focus_target = ball
+	Events.epic_moment_started.emit()
+	_apply_time_scale()
+
+
+## Termina cuando se define: la tocó otro (el arquero o un defensor), se va para
+## otro lado, se frena, pasó el tiempo máximo, o un ratito después del gol.
+func _epic_should_end(now: int) -> bool:
+	var feel: FeelSettings = Balance.feel
+	if float(now - _epic_start_usec) / 1_000_000.0 > feel.epic_max_time:
+		return true
+	if ball == null or not is_instance_valid(ball):
+		return true
+	if _epic_end_usec > 0:
+		return now >= _epic_end_usec
+	if ball.is_in_goal():
+		_epic_end_usec = now + int(feel.epic_goal_tail * 1_000_000.0)
+		return false
+	if ball.last_kicker != _epic_kicker or ball.is_held():
+		return true
+	return ball.speed() < 4.0
+
+
+func _end_epic() -> void:
+	_epic_active = false
+	_epic_kicker = null
+	_epic_ready_usec = Time.get_ticks_usec() + int(Balance.feel.epic_cooldown * 1_000_000.0)
+	if camera_rig != null:
+		camera_rig.focus_target = null
+	Events.epic_moment_ended.emit()
 
 
 func _on_ball_kicked(kind: StringName, power: float, kick_position: Vector3) -> void:
@@ -63,6 +125,7 @@ func _on_ball_kicked(kind: StringName, power: float, kick_position: Vector3) -> 
 	var feel: FeelSettings = Balance.feel
 	if kind != PlayerInput.SHOT:
 		return
+	_maybe_start_epic(kind, power)
 	if power >= feel.hitstop_min_charge:
 		hitstop(feel.hitstop_charged_shot * power)
 		shake(feel.shake_charged_shot * power)
@@ -97,16 +160,7 @@ func _on_aerial_strike(kind: StringName, pos: Vector3) -> void:
 	hitstop(feel.hitstop_aerial)
 	shake(feel.shake_aerial)
 	_burst(pos, Vector3.UP, feel.kick_particles, 9.0, Color(1.0, 1.0, 0.6))
-	if kind == &"chilena":
-		slowmo(feel.chilena_slowmo_scale, feel.chilena_slowmo_time)
-
-
-func _on_super_shot_fired(team: int, pos: Vector3) -> void:
-	var ss: SuperShotSettings = Balance.super_shot
-	hitstop(Balance.feel.hitstop_charged_shot * 1.5)
-	shake(0.9)
-	_burst(pos, Vector3.UP, 50, 14.0, PlayerManager.team_color(team).lightened(0.4))
-	slowmo(ss.slowmo_scale, ss.slowmo_time)
+	_maybe_start_epic(kind, 1.0)
 
 
 func _on_goal_scored(_side: int) -> void:

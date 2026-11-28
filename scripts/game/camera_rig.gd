@@ -5,6 +5,9 @@ extends Camera3D
 
 var _trauma: float = 0.0
 var _last_usec: int = 0
+## Jugada épica: la cámara se acerca a esto (null = vista normal).
+var focus_target: Node3D = null
+var _focus_blend: float = 0.0
 
 
 func _ready() -> void:
@@ -24,6 +27,9 @@ func _process(_delta: float) -> void:
 	_last_usec = now
 
 	var feel: FeelSettings = Balance.feel
+	# Acercarse o alejarse de la jugada épica (en tiempo real, suave).
+	var goal_blend: float = 1.0 if focus_target != null and is_instance_valid(focus_target) else 0.0
+	_focus_blend = move_toward(_focus_blend, goal_blend, real_dt * 4.0)
 	_trauma = maxf(0.0, _trauma - feel.shake_decay * real_dt)
 	var amount: float = _trauma * _trauma * feel.shake_max_offset
 	_place(Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * amount)
@@ -42,6 +48,12 @@ func _place(shake_offset: Vector3) -> void:
 	var half_d: float = f.width * 0.5 + feel.camera_margin
 	# Distancia para que entre todo, incluido el borde de adelante (el más cercano).
 	var dist: float = maxf(half_w / tan_h, sin(pitch) * half_d / tan_v) + cos(pitch) * half_d
-	var base := Vector3(0.0, sin(pitch) * dist, cos(pitch) * dist)
-	look_at_from_position(base, Vector3.ZERO, Vector3.UP)
+	var center := Vector3.ZERO
+	if _focus_blend > 0.0 and focus_target != null and is_instance_valid(focus_target):
+		var b: Vector3 = focus_target.global_position
+		var smooth: float = _focus_blend * _focus_blend * (3.0 - 2.0 * _focus_blend)
+		center = Vector3(b.x, 0.0, b.z) * feel.epic_camera_follow * smooth
+		dist *= lerpf(1.0, feel.epic_camera_zoom, smooth)
+	var base := center + Vector3(0.0, sin(pitch) * dist, cos(pitch) * dist)
+	look_at_from_position(base, center, Vector3.UP)
 	position += global_basis.x * shake_offset.x + global_basis.y * shake_offset.y
