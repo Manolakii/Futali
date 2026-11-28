@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemSettings" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+award_when_tied = true
+spores_radius = 2.5
+spores_duration = 3.5
+spores_throw_distance = 5.0
+dizzy_time = 1.4
+dizzy_speed_mult = 0.55
+dizzy_wobble_deg = 70.0
+scrap_duration = 10.0
+scrap_radius = 0.75
+can_speed = 18.0
+can_radius = 0.3
+can_max_time = 2.5
+can_max_bounces = 3
+trip_time = 0.9
+ai_can_range = 14.0
+ai_can_angle_deg = 15.0
