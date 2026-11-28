@@ -20,6 +20,8 @@ var phase: Phase = Phase.PLAYING
 var kickoff_team: int = 0
 ## 0 o 1; -1 si fue empate o todavía no terminó.
 var winner: int = -1
+## Cuántos goles valió el último (2 con el súper tiro).
+var last_goal_value: int = 1
 
 var _celebration_left: float = 0.0
 var _celebration_elapsed: float = 0.0
@@ -60,10 +62,11 @@ func tick(dt: float) -> int:
 
 
 ## Anota un gol. Devuelve false si no se podía (festejo o partido terminado).
-func register_goal(team: int, celebration_time: float) -> bool:
+func register_goal(team: int, celebration_time: float, value: int = 1) -> bool:
 	if phase != Phase.PLAYING:
 		return false
-	score[team] += 1
+	score[team] += value
+	last_goal_value = value
 	kickoff_team = 1 - team
 	phase = Phase.CELEBRATING
 	_celebration_left = celebration_time

@@ -93,3 +93,18 @@ func test_goal_target_mode() -> void:
 	var ev: int = r.tick(3.0)
 	assert_true((ev & MatchRules.EV_FINISHED) != 0, "llegó a 3")
 	assert_eq(r.winner, 1)
+
+
+func test_goal_worth_two() -> void:
+	r.register_goal(0, 2.5, 2)
+	assert_eq(r.score, [2, 0])
+	assert_eq(r.last_goal_value, 2)
+
+
+func test_double_goal_reaches_target() -> void:
+	r.start(0.0, 0, true, 3)
+	r.register_goal(1, 0.0)
+	r.tick(0.01)
+	r.register_goal(1, 1.0, 2)
+	var ev: int = r.tick(2.0)
+	assert_true((ev & MatchRules.EV_FINISHED) != 0, "1 + 2 = 3: ganó")
