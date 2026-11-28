@@ -33,3 +33,11 @@ func test_cover_spot_between_ball_and_goal() -> void:
 func test_shot_target_far_post() -> void:
 	assert_lt(AiLogic.shot_target(15.0, 1.0, 3.0, 0.5).y, 0.0, "el arquero está arriba: patea abajo")
 	assert_gt(AiLogic.shot_target(15.0, -1.0, 3.0, 0.5).y, 0.0)
+
+
+func test_best_support_spot_avoids_rivals_and_goes_forward() -> void:
+	var rivals: Array[Vector2] = [Vector2(4.0, -3.0), Vector2(5.0, -5.0)]
+	var spot := AiLogic.best_support_spot(Vector2(0.0, 0.0), Vector2(-3.0, 0.0), 1.0, rivals, 1.4, 15.0, 9.0, 4.5)
+	assert_gt(spot.x, 0.0, "adelante")
+	assert_gt(spot.y, 0.0, "del lado libre")
+	assert_lte(spot.x, 15.0 - 4.5, "sin meterse en el área del arquero")

@@ -39,6 +39,34 @@ static func support_spot(carrier: Vector2, attack_side: float, ahead: float, sid
 	return spot
 
 
+## Mejor lugar para ofrecerse al que lleva la pelota: prueba varios puntos adelante
+## y a los costados y se queda con el más libre (pasillo limpio, lejos de rivales,
+## un poco más adelante, y sin cambiar mucho de lo que venía haciendo).
+static func best_support_spot(carrier: Vector2, me: Vector2, attack_side: float, rivals: Array[Vector2], lane_width: float, half_length: float, half_width: float, keeper_depth: float) -> Vector2:
+	var best := Vector2.ZERO
+	var best_score: float = -INF
+	for ahead: float in [2.5, 5.0, 8.0]:
+		for side: float in [-5.0, -2.5, 2.5, 5.0]:
+			var spot := Vector2(carrier.x + attack_side * ahead, carrier.y + side)
+			# Ni pegado a las paredes ni metido en el área del arquero.
+			spot.x = clampf(spot.x, -half_length + keeper_depth, half_length - keeper_depth)
+			spot.y = clampf(spot.y, -half_width + 1.5, half_width - 1.5)
+			var nearest: float = 6.0
+			for r: Vector2 in rivals:
+				nearest = minf(nearest, r.distance_to(spot))
+			var score: float = nearest
+			if lane_open(carrier, spot, rivals, lane_width):
+				score += 3.0
+			score += ahead * 0.15
+			score -= me.distance_to(spot) * 0.12
+			if spot.distance_to(carrier) < 2.0:
+				score -= 3.0
+			if score > best_score:
+				best_score = score
+				best = spot
+	return best
+
+
 ## Dónde se para para defender: entre la pelota y su arco, a `fraction` del camino.
 static func cover_spot(ball: Vector2, own_goal: Vector2, fraction: float) -> Vector2:
 	return own_goal.lerp(ball, clampf(fraction, 0.0, 1.0))
