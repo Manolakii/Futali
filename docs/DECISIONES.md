@@ -252,3 +252,20 @@ Cómo se anota:
 - **El arquero** tarda 0,1 s más en reaccionar a un tiro de primera. En la simulación ataja el 58 % de los tiros de primera, contra el 81 % de los rasantes comunes de la misma tanda.
 - **Se nota:** cartel "¡DE PRIMERA!" (o "x2", "x3") que sale de la pelota, hitstop de 40 ms, sacudida y chispas celestes, y la estela de la pelota se pone celeste.
 - **En el saque no cuenta.**
+
+## 2026-11-28 — Jugador de campo IA (adelantado)
+
+### Decidido
+
+- **Se adelanta el jugador de campo IA** (GDD, sección 3; estaba para después del MVP), para poder probar sin juntar 4 joysticks.
+
+### Asumido (los números se cambian con F1, sección "IA de campo")
+
+- **Lobby:** la IA rellena los lugares vacíos hasta que cada equipo tenga 2. Y (o K en teclado) la prende o apaga; arranca prendida.
+- **Escena de prueba (F6):** los lugares vacíos son IA. F2 rota entre IA, cápsulas quietas y nada.
+- **Se ve:** cápsula gris, aro gris y "IA" en el cartel. Conserva la camiseta del equipo.
+- **No hace trampa:** mueve el stick y aprieta botones virtuales, con las mismas reglas que un humano. Decide cada 0,12 s y erra hasta 6° al apuntar.
+- **Con la pelota:** a menos de 11 m del arco patea al palo contrario al arquero. Un 30 % de las veces tira colocado, un 35 % carga el tiro y el resto patea un rasante. Si no, se la pasa al compañero si está más adelantado y el pase está libre (después de tenerla 0,35 s), o encara esquivando al rival más cercano.
+- **Sin la pelota:** el más cercano de cada equipo va a buscarla y barre con un 45 % de probabilidad si el rival con pelota está a menos de 2,2 m. El otro se ofrece adelante y del otro costado si su compañero la tiene, o cubre entre la pelota y su arco.
+- **Saque:** el más cercano se acerca y se la pasa al compañero (para atrás) después de medio segundo.
+- **Arreglo de un error:** al rearmar los jugadores (F2), el HUD buscaba los carteles de los jugadores borrados y tiraba errores.
