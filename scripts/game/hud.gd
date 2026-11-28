@@ -76,7 +76,7 @@ func _build() -> void:
 	help.add_theme_constant_override("outline_size", 6)
 	help.text = "\n".join([
 		"Moverse: WASD / stick izq.   Sprint: Shift / RT",
-		"Pase: J / A   ·   Tiro: Espacio / X (mantené para cargar)   ·   Globo: K / Y",
+		"Pase: J / A   ·   Tiro: Espacio / X (mantené para cargar)   ·   Colocado: I + Espacio / R1 + X   ·   Globo: K / Y",
 		"F1 / Back: panel de números   ·   R: pelota al medio",
 	])
 	add_child(help)

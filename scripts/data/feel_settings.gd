@@ -10,6 +10,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var hitstop_time_scale: float
 @export_group("Sacudida de cámara")
 @export_range(0.0, 1.0, 0.01) var shake_charged_shot: float
+## Sacudida chiquita en cualquier tiro, aunque no esté cargado.
+@export_range(0.0, 1.0, 0.01) var shake_shot: float
 @export_range(0.0, 1.0, 0.01) var shake_wall_hit: float
 @export_range(0.0, 40.0, 0.5) var wall_shake_min_impact: float
 @export_range(0.0, 1.0, 0.01) var shake_goal: float
@@ -20,6 +22,10 @@ extends Resource
 @export_range(2, 60, 1) var trail_points: int
 @export_range(0.05, 1.5, 0.01) var trail_width: float
 @export_range(0, 60, 1) var wall_particles: int
+## Chispas al salir un tiro cargado.
+@export_range(0, 80, 1) var kick_particles: int
+## Destello de la pelota al salir un tiro cargado, en segundos.
+@export_range(0.0, 0.5, 0.01) var kick_flash_time: float
 @export_range(0.0, 30.0, 0.5) var wall_fx_min_impact: float
 @export_group("Cámara")
 @export_range(20.0, 89.0, 0.5) var camera_pitch_deg: float

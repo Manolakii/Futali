@@ -14,11 +14,14 @@ var _shadow_material: StandardMaterial3D
 var _trail_mesh := ImmediateMesh.new()
 var _trail_material: StandardMaterial3D
 var _trail: Array[Vector3] = []
+var _ball_material: StandardMaterial3D
+var _flash_until_usec: int = 0
 
 
 func _ready() -> void:
 	_build_visuals()
 	Events.balance_changed.connect(_on_balance_changed)
+	Events.ball_kicked.connect(_on_ball_kicked)
 	reset_to_center()
 
 
@@ -110,7 +113,7 @@ func _update_trail() -> void:
 		dir.y = 0.0
 		var side: Vector3 = Vector3.UP.cross(dir.normalized()) if dir.length_squared() > 1e-6 else Vector3.RIGHT
 		var t: float = float(i) / float(count - 1)
-		var half_width: float = feel.trail_width * 0.5 * t
+		var half_width: float = feel.trail_width * 0.5 * t * clampf(speed() / 22.0, 0.6, 1.8)
 		var color := Color(1.0, 0.95, 0.7, 0.6 * t)
 		_trail_mesh.surface_set_color(color)
 		_trail_mesh.surface_add_vertex(p - side * half_width)
@@ -127,6 +130,10 @@ func _build_visuals() -> void:
 			var dark: bool = ((x / 8) + (y / 8)) % 2 == 0
 			img.set_pixel(x, y, Color(0.12, 0.12, 0.14) if dark else Color(0.97, 0.97, 0.97))
 	var ball_mat := StandardMaterial3D.new()
+	_ball_material = ball_mat
+	ball_mat.emission_enabled = true
+	ball_mat.emission = Color(1.0, 0.85, 0.5)
+	ball_mat.emission_energy_multiplier = 0.0
 	ball_mat.albedo_texture = ImageTexture.create_from_image(img)
 	ball_mat.roughness = 0.6
 	var sphere := SphereMesh.new()
@@ -160,6 +167,18 @@ func _build_visuals() -> void:
 	trail_instance.mesh = _trail_mesh
 	trail_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(trail_instance)
+
+
+func _process(_delta: float) -> void:
+	# Destello en tiempo real (se ve aunque el juego esté en hitstop).
+	var left: float = float(_flash_until_usec - Time.get_ticks_usec()) / 1_000_000.0
+	var flash_time: float = maxf(0.001, Balance.feel.kick_flash_time)
+	_ball_material.emission_energy_multiplier = clampf(left / flash_time, 0.0, 1.0) * 4.0
+
+
+func _on_ball_kicked(kind: StringName, power: float, _position: Vector3) -> void:
+	if kind == PlayerInput.SHOT and power >= Balance.feel.hitstop_min_charge:
+		_flash_until_usec = Time.get_ticks_usec() + int(Balance.feel.kick_flash_time * 1_000_000.0)
 
 
 func _on_balance_changed(_res: Resource) -> void:
