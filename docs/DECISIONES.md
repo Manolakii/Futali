@@ -339,3 +339,31 @@ Cómo se anota:
 - **IA defendiendo:**
   - Presiona al que lleva la pelota si es la más cercana, o si el rival está a menos de 13 m de nuestro arco y nadie lo presiona. Se para a 1,3 m de él, del lado de nuestro arco, y barre con 65 % de probabilidad cerca del arco.
   - Si el compañero ya presiona, marca al otro rival a 1,6 m, del lado de nuestro arco.
+
+## 2026-11-28 — Cuelgue al volver al menú, arquero más inteligente e IA en los centros
+
+### Decidido
+
+- **Al arquero tiene que costar hacerle un gol**, achicando con inteligencia. El colocado no puede ser "gol casi siempre".
+- **En los centros, la IA compañera va al primer o al segundo palo según la marca**, en vez de acercarse al que centra.
+
+### Asumido (números con F1)
+
+- **Cuelgue al volver al menú (arreglado):** el cambio de escena se hacía en el mismo instante y el código del partido seguía usando la escena borrada. Desde el editor, ese error frena el juego en el depurador. Ahora el cambio es diferido. `tests/sim/repro_back_to_menu.gd` lo reproduce.
+- **Por qué el colocado entraba siempre:** el arquero lo tomaba por un globo (pasa a más de 0,9 m de alto) y le sumaba 0,35 s de reacción. Ahora es globo solo si va a pasar a más de 1,5 m.
+- **Achicar más inteligente:**
+  - Sale menos: hasta 1,6 m de la línea (antes 3) y se queda a 2,8 m del delantero (antes 2,2).
+  - Si ve que la pelota le va a pasar por arriba, retrocede hacia la línea mientras se tira.
+  - Los brazos abiertos tapan sin tirarse hasta 0,3 m del cuerpo (antes 0,55), así un rasante bien puesto es una opción real.
+- **Reacción 0,18 s y alcance 0,85 m.** El arreglo de comportamiento hace el trabajo; los números lo emparejan para que ningún tiro sea imposible.
+- **Medición** (`tests/sim/sim_keeper.gd`, que ahora incluye un rival conduciendo de verdad):
+
+  | | Ataja en el mano a mano | Ataja con tiros sueltos |
+  | --- | --- | --- |
+  | Rasante | 82 % | 72 % |
+  | Cargado | 68 % (deja rebotes) | 60 % |
+  | Colocado | 81 % | 67 % |
+  | De primera | — | 62 % |
+
+  En un partido de 3 minutos solo de IA ataja el 70 %, con goles de todo tipo.
+- **IA en los centros:** si el compañero está a menos de 8 m del fondo y abierto por un costado, va al primer palo (a 2,4 m de la línea), al segundo palo (a 2,8 m) o al punto penal (a 6 m), al que tenga menos marca. Para cambiar de idea, el otro lugar tiene que estar al menos 1,2 m más libre. Va en sprint.
