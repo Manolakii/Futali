@@ -238,3 +238,17 @@ Cómo se anota:
 - **La escena del partido** ahora se llama `scenes/match.tscn`. Si se abre directo (F6 en el editor), sigue siendo la escena de prueba: los jugadores se arman solos según los joysticks y hay cápsulas quietas.
 - **La pantalla de título** del GDD (sección 12) queda para la Fase 7. Por ahora el juego arranca en el lobby.
 - **Personajes:** `data/characters/` tiene uno por personaje, por ahora solo con el nombre. Arriba de cada cápsula se ve "P1 · Tali".
+
+## 2026-11-28 — Fase 4½, idea 1: pase de primera (Claude Code)
+
+### Decidido
+
+- **La Fase 4 queda aprobada** y arranca El vicio, de a una idea.
+
+### Asumido (los números se cambian con F1)
+
+- **Qué es "de primera":** patear (pase, tiro, colocado o globo) una pelota que te pateó un compañero hace menos de 2,5 s, sin controlarla o controlándola menos de 0,25 s. Si un rival la controla, la barre o la toca el arquero, se corta.
+- **Se encadena:** cada toque de primera seguido suma +12 % de potencia, hasta 3 (+36 %). Un pase de primera y después un tiro de primera es "x2".
+- **El arquero** tarda 0,1 s más en reaccionar a un tiro de primera. En la simulación ataja el 58 % de los tiros de primera, contra el 81 % de los rasantes comunes de la misma tanda.
+- **Se nota:** cartel "¡DE PRIMERA!" (o "x2", "x3") que sale de la pelota, hitstop de 40 ms, sacudida y chispas celestes, y la estela de la pelota se pone celeste.
+- **En el saque no cuenta.**

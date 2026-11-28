@@ -117,7 +117,7 @@ Las ideas de la sección 16 del GDD, **de a una y probando cada una** antes de s
 
 **Tiene que andar:**
 
-- [ ] Pase de primera: tocar de primera potencia el tiro y le complica la reacción al arquero.
+- [x] Pase de primera: tocar de primera potencia el tiro y le complica la reacción al arquero.
 - [ ] Súper tiro con minijuego de timing (y el del arquero para tapar). Puede valer 2 goles.
 - [ ] Pegar a cualquiera; el equipo que recibe un golpe gana un objeto de TalinortIA. Primeros 3 objetos.
 - [ ] Amague para esquivar barridas.
