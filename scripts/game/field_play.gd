@@ -9,6 +9,8 @@ const MAX_PLAYERS := 4
 @export var ball: Ball
 
 var players: Array[Player] = []
+## Los objetos en la cancha (lo asigna el nodo Items).
+var items: Items = null
 ## Los dos arqueros: [el del arco izquierdo (equipo 0), el del derecho (equipo 1)].
 var keepers: Array[Goalkeeper] = []
 ## En el saque, el equipo que NO saca no puede pasar la mitad de la cancha
@@ -64,6 +66,8 @@ func spawn_keepers() -> void:
 
 ## Saque del medio: todos a su lugar, la pelota al centro y el que saca, al lado.
 func reset_for_kickoff(team: int) -> void:
+	if items != null:
+		items.clear_all()
 	controller = null
 	tackle_carrier = null
 	ball.reset_to_center()
@@ -88,6 +92,8 @@ func reset_for_kickoff(team: int) -> void:
 ## Práctica: los humanos arrancan en tres cuartos de cancha con la pelota al pie
 ## del primero; el rival, entre ellos y el arco.
 func reset_for_practice() -> void:
+	if items != null:
+		items.clear_all()
 	controller = null
 	tackle_carrier = null
 	ball.reset_to_center()
@@ -356,6 +362,8 @@ func _resolve_tackles(s: PlayerBaseStats) -> void:
 			# Toca primero al jugador: lo voltea y la pelota queda suelta.
 			var victim: Player = victims[hit]
 			victim.knock_down()
+			if items != null:
+				items.award(victim) # Al que voltearon, si va perdiendo, le toca un objeto.
 			if controller == victim:
 				controller = null
 			p.register_tackle_hit(true)

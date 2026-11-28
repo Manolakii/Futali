@@ -28,6 +28,9 @@ const MESH_HEIGHT := 1.8
 @export var character: int = 0
 ## Lo maneja la IA (null = un humano o una cápsula quieta).
 var brain: AiBrain = null
+## El objeto que tiene (&"" = ninguno). Ver ItemLogic.
+var item: StringName = &""
+var _dizzy_left: float = 0.0
 
 
 func is_ai() -> bool:
@@ -152,6 +155,21 @@ func knock_down() -> void:
 	_buffered_action = &""
 
 
+## Mareado por las esporas: lento y con el stick torcido.
+func make_dizzy(seconds: float) -> void:
+	_dizzy_left = maxf(_dizzy_left, seconds)
+
+
+func is_dizzy() -> bool:
+	return _dizzy_left > 0.0
+
+
+## Cambia cuánto se queda en el piso (por ejemplo, al tropezar con la chatarra).
+func set_down_time(seconds: float) -> void:
+	if state == State.DOWN:
+		_state_left = seconds
+
+
 func stagger() -> void:
 	var s: PlayerBaseStats = Balance.player_base
 	if _stagger_left <= 0.0:
@@ -225,17 +243,24 @@ func _tick_timers(delta: float) -> void:
 	_retouch_left -= delta
 	_buffer_left -= delta
 	_aerial_buffer_left -= delta
+	_dizzy_left -= delta
 
 
 func _update_movement(delta: float, s: PlayerBaseStats) -> void:
 	var move: Vector2 = input.move
-	var sprinting: bool = input.sprint and move.length() > 0.1 and stamina > 0.0
+	if is_dizzy():
+		# Mareado: el stick se tuerce para un lado y para el otro.
+		var it: ItemSettings = Balance.items
+		move = move.rotated(deg_to_rad(it.dizzy_wobble_deg) * sin(Time.get_ticks_msec() * 0.006))
+	var sprinting: bool = input.sprint and move.length() > 0.1 and stamina > 0.0 and not is_dizzy()
 	_time_since_sprint = 0.0 if sprinting else _time_since_sprint + delta
 	stamina = MovementLogic.step_stamina(stamina, sprinting, _time_since_sprint, s, delta)
 
 	var top_speed: float = s.sprint_speed if sprinting else s.run_speed
 	if is_staggered():
 		top_speed *= s.stagger_speed_mult
+	if is_dizzy():
+		top_speed *= Balance.items.dizzy_speed_mult
 	velocity = MovementLogic.approach_velocity(velocity, move * top_speed, s.acceleration, s.deceleration, delta)
 	if move.length() > 0.1:
 		facing = MovementLogic.rotate_toward(facing, move.normalized(), s.turn_rate_deg, delta)
@@ -283,6 +308,8 @@ func _update_actions(delta: float, s: PlayerBaseStats) -> void:
 			push_requested = true
 	if input.is_pressed(PlayerInput.LOB):
 		_buffer_action(PlayerInput.LOB, 0.0, s)
+	if input.is_pressed(PlayerInput.ITEM) and item != &"" and field_play != null and field_play.items != null:
+		field_play.items.use(self, input.move)
 	if input.is_pressed(PlayerInput.TACKLE):
 		# B: con la pelota cerca es pase aéreo (centro); sin pelota, barrida.
 		if _ball_close(s):

@@ -15,6 +15,11 @@ signal aerial_strike(kind: StringName, position: Vector3)
 signal epic_moment_started
 @warning_ignore("unused_signal")
 signal epic_moment_ended
+## A `player` le tocó un objeto / usó un objeto (ver ItemLogic).
+@warning_ignore("unused_signal")
+signal item_awarded(player: Node, item: StringName)
+@warning_ignore("unused_signal")
+signal item_used(player: Node, item: StringName)
 ## La pelota pegó en una pared o un palo.
 @warning_ignore("unused_signal")
 signal ball_hit_wall(position: Vector3, normal: Vector3, impact_speed: float)

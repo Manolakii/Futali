@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/game/hud.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/debug/debug_panel.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/game/match_flow.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/game/items.gd" id="10"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -42,6 +43,10 @@ ball = NodePath("../Ball")
 [node name="MatchFlow" type="Node" parent="." node_paths=PackedStringArray("ball", "field_play")]
 script = ExtResource("9")
 ball = NodePath("../Ball")
+field_play = NodePath("../FieldPlay")
+
+[node name="Items" type="Node3D" parent="." node_paths=PackedStringArray("field_play")]
+script = ExtResource("10")
 field_play = NodePath("../FieldPlay")
 
 [node name="Camera" type="Camera3D" parent="."]

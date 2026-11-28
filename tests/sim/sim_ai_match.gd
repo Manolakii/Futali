@@ -41,6 +41,11 @@ func _match(label: String, tweak: Callable) -> void:
 		var dist: float = Vector2(pos.x, pos.z).distance_to(Vector2(goal_side * 15.0, 0.0))
 		goal_log.append("%s a %.1f m (arquero: estado %d, a %.1f m de la línea)" % [last_kick["kind"], dist, last_kick["keeper_state"], last_kick["keeper_x"]])
 	Events.goal_scored.connect(on_goal)
+	var item_log := {"ganados": 0, "usados": {}}
+	var on_award := func(_pl: Node, _it: StringName) -> void: item_log["ganados"] += 1
+	var on_use := func(_pl: Node, it: StringName) -> void: item_log["usados"][it] = item_log["usados"].get(it, 0) + 1
+	Events.item_awarded.connect(on_award)
+	Events.item_used.connect(on_use)
 	var saves := [0]
 	var on_save := func(_o: int, _pos: Vector3) -> void: saves[0] += 1
 	Events.keeper_saved.connect(on_save)
@@ -53,6 +58,9 @@ func _match(label: String, tweak: Callable) -> void:
 	gut.p(label + " · 180 s solo IA → goles %s, atajadas %d, patadas %s" % [str(MatchState.rules.score), saves[0], str(counts)])
 	for g: String in goal_log:
 		gut.p("    gol: " + g)
+	gut.p("    objetos: ganados %d, usados %s" % [item_log["ganados"], str(item_log["usados"])])
+	Events.item_awarded.disconnect(on_award)
+	Events.item_used.disconnect(on_use)
 	Events.ball_kicked.disconnect(on_count)
 	Events.ball_kicked.disconnect(on_kick)
 	Events.goal_scored.disconnect(on_goal)

@@ -47,6 +47,34 @@ func update(delta: float) -> void:
 		inp.set_virtual(action, _hold.has(action))
 
 
+## La IA usa el objeto cuando sirve: la lata si tiene a un rival en la mira, la
+## chatarra si la vienen corriendo de atrás, las esporas si el que lleva la pelota está cerca.
+func _maybe_use_item(me: Vector2, rivals: Array[Player]) -> bool:
+	var it: ItemSettings = Balance.items
+	var rival_pos: Array[Vector2] = []
+	for r: Player in rivals:
+		rival_pos.append(r.ground_position())
+	match player.item:
+		ItemLogic.CAN:
+			# Apunta al rival más cercano que tenga a tiro (la lata va derecho).
+			for r: Vector2 in rival_pos:
+				var to: Vector2 = r - me
+				if to.length() <= it.ai_can_range and to.length() > 1.0:
+					_press(PlayerInput.ITEM, to)
+					return true
+		ItemLogic.SCRAP:
+			for r: Vector2 in rival_pos:
+				if r.distance_to(me) < 4.0 and (me - r).dot(player.facing) > 0.0:
+					_press(PlayerInput.ITEM, player.facing)
+					return true
+		ItemLogic.SPORES:
+			var carrier: Player = player.field_play.controller
+			if carrier != null and carrier.team != player.team and carrier.ground_position().distance_to(me) < it.spores_throw_distance + 1.5:
+				_press(PlayerInput.ITEM, carrier.ground_position() - me)
+				return true
+	return false
+
+
 func _has_ball() -> bool:
 	return player.field_play != null and player.field_play.controller == player
 
@@ -86,6 +114,10 @@ func _decide(_delta: float) -> void:
 	var rival_pos: Array[Vector2] = []
 	for r: Player in rivals:
 		rival_pos.append(r.ground_position())
+
+	# --- Objetos ---
+	if player.item != &"" and _maybe_use_item(me, rivals):
+		return
 
 	# --- Saque del medio ---
 	if fp.is_taking_kickoff(player):

@@ -56,6 +56,8 @@ func _ready() -> void:
 	Events.keeper_saved.connect(_on_keeper_saved)
 	Events.one_touch_kick.connect(_on_one_touch_kick)
 	Events.aerial_strike.connect(_on_aerial_strike)
+	Events.item_awarded.connect(_on_item_awarded)
+	Events.item_used.connect(_on_item_used)
 
 
 func _process(delta: float) -> void:
@@ -81,6 +83,10 @@ func _process(delta: float) -> void:
 		var charge_bar := parts[3] as ProgressBar
 		var head: Vector3 = p.global_position + Vector3.UP * (Balance.player_base.body_height + 0.5)
 		var screen: Vector2 = camera.unproject_position(head)
+		var base: String = label.get_meta("base", label.text)
+		label.text = base + ("  [%s · LT/Q]" % ItemLogic.display_name(p.item) if p.item != &"" else "")
+		if p.is_dizzy():
+			label.text += "  ~mareado~"
 		label.position = screen + Vector2(-label.size.x * 0.5, -48.0)
 		stamina_bar.position = screen + Vector2(-40.0, -10.0)
 		stamina_bar.value = p.stamina_ratio() * 100.0
@@ -160,6 +166,20 @@ func _on_one_touch_kick(links: int, pos: Vector3) -> void:
 	_popup("¡DE PRIMERA!" if links == 1 else "¡DE PRIMERA x%d!" % links, pos, 30 + links * 6, Color(0.45, 0.92, 1.0), -60.0)
 
 
+func _on_item_awarded(p: Node, item: StringName) -> void:
+	var pl := p as Player
+	_popup("¡%s para P%d!" % [ItemLogic.display_name(item), pl.player_index + 1], pl.global_position + Vector3.UP * 2.0, 26, Color(0.75, 1.0, 0.5), -70.0)
+
+
+func _on_item_used(p: Node, item: StringName) -> void:
+	var lines: Dictionary = {
+		ItemLogic.SPORES: "¡Esporas! A marearse",
+		ItemLogic.SCRAP: "¡Chatarra en el piso!",
+		ItemLogic.CAN: "¡Latazo!",
+	}
+	_popup(lines.get(item, "¡Zas!"), (p as Player).global_position + Vector3.UP * 2.0, 26, Color(1.0, 0.8, 0.5), -70.0)
+
+
 func _on_aerial_strike(kind: StringName, pos: Vector3) -> void:
 	var texts: Dictionary = {&"header": "¡CABEZAZO!", &"volley": "¡VOLEA!", &"chilena": "¡¡CHILENA!!"}
 	var size: int = 48 if kind == &"chilena" else 36
@@ -218,6 +238,7 @@ func _sync_tags() -> void:
 		if PlayerManager.roster_active:
 			who = PlayerManager.character_name(p.character) + (" (IA)" if p.is_ai() else "")
 		label.text = "P%d · %s" % [p.player_index + 1, who]
+		label.set_meta("base", label.text)
 		label.add_theme_font_size_override("font_size", 15)
 		label.add_theme_color_override("font_color", PlayerManager.AI_COLOR if p.is_ai() else PlayerManager.color_for(p.player_index))
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -324,7 +345,7 @@ func _build() -> void:
 		"Moverse: WASD / stick izq.   Sprint: Shift / RT   ·   Sin pelota: barrida L / B, empujón J / A",
 		"Pase: J / A   ·   Pase aéreo: L / B   ·   Tiro: Espacio / X (mantené para cargar)   ·   Colocado: I + Espacio / R1 + X   ·   Globo: K / Y",
 		"Pelota en el aire + Espacio / X: cabezazo, volea o chilena (de espaldas al arco)",
-		"Start / Esc: pausa   ·   F1 / Back: panel de números   ·   R: pelota al medio   ·   F2: lugares vacíos (IA / quietas / nada)",
+		"Objeto (lo ganás si te voltean yendo abajo): LT / Q   ·   Start / Esc: pausa   ·   F1 / Back: panel de números   ·   R: pelota al medio   ·   F2: lugares vacíos (IA / quietas / nada)",
 	])
 	add_child(help)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)

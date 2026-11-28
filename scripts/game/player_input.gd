@@ -11,6 +11,8 @@ const TACKLE := &"tackle"
 const ABILITY := &"ability"
 ## Modificador: mantenido + Tiro = tiro colocado.
 const PLACE_MOD := &"place_mod"
+## Usar el objeto (LT en joystick: es un gatillo, no un botón).
+const ITEM := &"item"
 
 const KEYBOARD_BUTTONS: Dictionary[StringName, Key] = {
 	PASS: KEY_J,
@@ -19,6 +21,7 @@ const KEYBOARD_BUTTONS: Dictionary[StringName, Key] = {
 	TACKLE: KEY_L,
 	ABILITY: KEY_E,
 	PLACE_MOD: KEY_I,
+	ITEM: KEY_Q,
 }
 const JOY_BUTTONS: Dictionary[StringName, JoyButton] = {
 	PASS: JOY_BUTTON_A,
@@ -83,7 +86,12 @@ func poll(deadzone: float) -> void:
 
 	for action: StringName in KEYBOARD_BUTTONS:
 		var kb: bool = use_keyboard and Input.is_physical_key_pressed(KEYBOARD_BUTTONS[action])
-		var joy: bool = joy_device >= 0 and Input.is_joy_button_pressed(joy_device, JOY_BUTTONS[action])
+		var joy: bool = false
+		if joy_device >= 0:
+			if action == ITEM:
+				joy = Input.get_joy_axis(joy_device, JOY_AXIS_TRIGGER_LEFT) > 0.5
+			else:
+				joy = Input.is_joy_button_pressed(joy_device, JOY_BUTTONS[action])
 		if kb:
 			last_used_keyboard = true
 		elif joy:
