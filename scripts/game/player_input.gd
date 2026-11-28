@@ -9,6 +9,8 @@ const SHOT := &"shot"
 const LOB := &"lob"
 const TACKLE := &"tackle"
 const ABILITY := &"ability"
+## Modificador: mantenido + Tiro = tiro colocado.
+const PLACE_MOD := &"place_mod"
 
 const KEYBOARD_BUTTONS: Dictionary[StringName, Key] = {
 	PASS: KEY_J,
@@ -16,13 +18,15 @@ const KEYBOARD_BUTTONS: Dictionary[StringName, Key] = {
 	LOB: KEY_K,
 	TACKLE: KEY_L,
 	ABILITY: KEY_E,
+	PLACE_MOD: KEY_I,
 }
 const JOY_BUTTONS: Dictionary[StringName, JoyButton] = {
 	PASS: JOY_BUTTON_A,
 	SHOT: JOY_BUTTON_X,
 	LOB: JOY_BUTTON_Y,
 	TACKLE: JOY_BUTTON_B,
-	ABILITY: JOY_BUTTON_RIGHT_SHOULDER,
+	ABILITY: JOY_BUTTON_LEFT_SHOULDER,
+	PLACE_MOD: JOY_BUTTON_RIGHT_SHOULDER,
 }
 
 var use_keyboard: bool = false

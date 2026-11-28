@@ -19,7 +19,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	for key: Key in [KEY_D, KEY_SPACE, KEY_K]:
+	for key: Key in [KEY_D, KEY_SPACE, KEY_K, KEY_I]:
 		_key(key, false)
 	Engine.time_scale = 1.0
 
@@ -78,3 +78,38 @@ func test_debug_panel_lists_numbers() -> void:
 	var panel := scene.get_node("DebugPanel")
 	var content: VBoxContainer = panel.get("_content")
 	assert_gt(content.get_child_count(), 60, "hay una fila por cada número de data/")
+
+
+func test_no_charge_without_ball() -> void:
+	# Lejos de la pelota, mantener el tiro no carga nada.
+	player.position = Vector3(-10.0, 0.0, 5.0)
+	_key(KEY_SPACE, true)
+	await wait_seconds(0.5)
+	assert_false(player.is_charging(), "sin pelota no carga")
+	_key(KEY_SPACE, false)
+
+
+func test_charge_starts_when_reaching_ball() -> void:
+	# Con el tiro apretado, corre hasta la pelota: recién ahí empieza a cargar.
+	_key(KEY_SPACE, true)
+	await wait_physics_frames(5)
+	assert_false(player.is_charging())
+	_key(KEY_D, true)
+	await wait_seconds(0.6)
+	assert_true(player.is_charging(), "cargando con la pelota al pie")
+	_key(KEY_D, false)
+	_key(KEY_SPACE, false)
+
+
+func test_placed_shot_lifts_softly() -> void:
+	_key(KEY_D, true)
+	await wait_seconds(0.5)
+	_key(KEY_I, true)
+	_key(KEY_SPACE, true)
+	await wait_physics_frames(3)
+	_key(KEY_SPACE, false)
+	_key(KEY_I, false)
+	_key(KEY_D, false)
+	await wait_physics_frames(8)
+	assert_gt(ball.state.height, 0.3, "el colocado se levanta")
+	assert_lt(ball.speed(), Balance.player_base.shot_speed, "y es más suave que el tiro")

@@ -13,7 +13,11 @@ var facing: Vector2 = Vector2.RIGHT
 var stamina: float = 0.0
 
 var _time_since_sprint: float = 0.0
+## Tiro colocado (R1 + X).
+const PLACED := &"placed"
+
 var _charging: bool = false
+var _placing: bool = false
 var _charge_time: float = 0.0
 var _buffered_action: StringName = &""
 var _buffered_charge: float = 0.0
@@ -92,14 +96,7 @@ func _update_actions(delta: float, s: PlayerBaseStats) -> void:
 		_buffer_action(PlayerInput.PASS, 0.0, s)
 	if input.is_pressed(PlayerInput.LOB):
 		_buffer_action(PlayerInput.LOB, 0.0, s)
-	if input.is_pressed(PlayerInput.SHOT):
-		_charging = true
-		_charge_time = 0.0
-	if _charging:
-		_charge_time += delta
-		if not input.is_held(PlayerInput.SHOT):
-			_charging = false
-			_buffer_action(PlayerInput.SHOT, _charge_time, s)
+	_update_shot_button(delta, s)
 
 	_retouch_left -= delta
 	_buffer_left -= delta
@@ -108,6 +105,38 @@ func _update_actions(delta: float, s: PlayerBaseStats) -> void:
 	if _buffered_action != &"" and _can_kick(s):
 		_do_kick(_buffered_action, _buffered_charge, s)
 		_buffered_action = &""
+
+
+## Tiro: R1 + X es colocado; X solo carga, pero únicamente con la pelota cerca.
+## Si apretás sin pelota no carga nada; si llegás a la pelota con el botón
+## apretado, empieza a cargar desde cero.
+func _update_shot_button(delta: float, s: PlayerBaseStats) -> void:
+	if input.is_pressed(PlayerInput.SHOT):
+		_placing = input.is_held(PlayerInput.PLACE_MOD)
+		if _placing:
+			_buffer_action(PLACED, 0.0, s)
+
+	if input.is_held(PlayerInput.SHOT) and not _placing:
+		if _ball_close(s):
+			_charging = true
+			_charge_time += delta
+		else:
+			_charging = false
+			_charge_time = 0.0
+
+	if input.is_released(PlayerInput.SHOT):
+		if not _placing:
+			_buffer_action(PlayerInput.SHOT, _charge_time, s)
+		_charging = false
+		_charge_time = 0.0
+		_placing = false
+
+
+func _ball_close(s: PlayerBaseStats) -> bool:
+	if ball == null:
+		return false
+	return ball.state.position.distance_to(ground_position()) <= s.dribble_control_radius \
+		and ball.state.height <= s.kick_max_height
 
 
 func _buffer_action(action: StringName, charge: float, s: PlayerBaseStats) -> void:
@@ -140,6 +169,12 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 			aim = AimAssist.assist(aim, ball.state.position, _goal_targets(), assist_deg, window_deg)
 			speed = s.lob_speed
 			lift = s.lob_lift
+		PLACED:
+			# Más suave, a media altura y con más ayuda: para ponerla en un rincón.
+			var placed_deg: float = assist_deg * s.placed_aim_assist_mult
+			aim = AimAssist.assist(aim, ball.state.position, _goal_targets(), placed_deg, placed_deg * s.aim_assist_window_mult)
+			speed = s.placed_speed
+			lift = s.placed_lift
 		PlayerInput.SHOT:
 			var shot := KickLogic.shot_from_charge(charge_time, s, _rng)
 			aim = AimAssist.assist(aim, ball.state.position, _goal_targets(), assist_deg, window_deg)

@@ -39,6 +39,11 @@ extends Resource
 @export_range(0.0, 45.0, 1.0) var overcharge_deviation_deg: float
 @export_range(1.0, 40.0, 0.5) var lob_speed: float
 @export_range(0.0, 30.0, 0.5) var lob_lift: float
+## Tiro colocado (R1 + X): más suave y levantado.
+@export_range(1.0, 40.0, 0.5) var placed_speed: float
+@export_range(0.0, 20.0, 0.1) var placed_lift: float
+## Cuánta más ayuda al apuntar tiene el colocado.
+@export_range(1.0, 4.0, 0.1) var placed_aim_assist_mult: float
 @export_group("Apuntar")
 @export_range(0.0, 45.0, 0.5) var aim_assist_joy_deg: float
 @export_range(0.0, 45.0, 0.5) var aim_assist_kb_deg: float
