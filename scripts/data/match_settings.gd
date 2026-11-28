@@ -12,6 +12,9 @@ extends Resource
 @export_range(0.0, 2.0, 0.05) var celebration_min_time: float
 ## En el saque, los rivales no pueden pasar la mitad de la cancha durante este tiempo.
 @export_range(0.0, 3.0, 0.1) var kickoff_lock_time: float
+## El reloj se frena mientras se espera el saque, como mucho este tiempo
+## (después sigue corriendo, para que nadie haga tiempo sin sacar).
+@export_range(0.0, 15.0, 0.5) var kickoff_clock_hold_max: float
 ## A qué distancia del centro se para el que saca.
 @export_range(0.3, 3.0, 0.05) var kickoff_distance: float
 @export_group("Pantallas")

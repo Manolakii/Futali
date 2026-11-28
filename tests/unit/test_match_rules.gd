@@ -93,3 +93,22 @@ func test_goal_target_mode() -> void:
 	var ev: int = r.tick(3.0)
 	assert_true((ev & MatchRules.EV_FINISHED) != 0, "llegó a 3")
 	assert_eq(r.winner, 1)
+
+
+func test_clock_held_stops_time() -> void:
+	r.start(60.0, 0)
+	r.clock_held = true
+	assert_eq(r.tick(30.0), 0)
+	assert_eq(r.time_left, 60.0, "frenado")
+	r.clock_held = false
+	r.tick(10.0)
+	assert_eq(r.time_left, 50.0)
+
+
+func test_clock_held_cannot_end_match() -> void:
+	r.start(3.0, 0)
+	r.register_goal(0, 0.1)
+	r.tick(0.2)
+	r.clock_held = true
+	assert_eq(r.tick(100.0), 0, "esperando el saque no termina")
+	assert_true(r.is_playing())

@@ -17,6 +17,8 @@ var golden_goal_enabled: bool = true
 var goal_target: int = 0
 ## Práctica: sin reloj y sin final.
 var practice: bool = false
+## Reloj frenado (por ejemplo, mientras se espera el saque del medio).
+var clock_held: bool = false
 var phase: Phase = Phase.PLAYING
 ## Quién saca del medio (el que recibió el último gol, o el sorteado al empezar).
 var kickoff_team: int = 0
@@ -43,7 +45,7 @@ func start(duration: float, first_kickoff_team: int, with_golden_goal: bool = tr
 func tick(dt: float) -> int:
 	match phase:
 		Phase.PLAYING:
-			if golden_goal or goal_target > 0 or practice:
+			if golden_goal or goal_target > 0 or practice or clock_held:
 				return 0
 			time_left = maxf(0.0, time_left - dt)
 			if time_left <= 0.0:

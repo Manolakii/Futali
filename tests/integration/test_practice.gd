@@ -93,6 +93,12 @@ func test_presser_gives_the_ball_back() -> void:
 	ball.state.position = rival.ground_position() + Vector2(-0.7, 0.0)
 	rival.facing = Vector2.LEFT
 	me.reset_to(Vector2(-4.0, 0.0))
-	await wait_seconds(1.6)
+	# Se mira la dirección justo cuando la patea (después puede rebotar en mí).
+	var kick_vx: float = 999.0
+	for i in 100:
+		await wait_physics_frames(1)
+		if ball.last_kick_player == rival:
+			kick_vx = ball.state.velocity.x
+			break
 	assert_eq(ball.last_kick_player, rival, "la pateó")
-	assert_lt(ball.state.velocity.x, 0.5, "hacia mí, no al arco")
+	assert_lt(kick_vx, 0.5, "hacia mí, no al arco")

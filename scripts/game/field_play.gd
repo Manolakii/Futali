@@ -20,6 +20,8 @@ var kickoff_team: int = -1
 ## El saque todavía no se hizo: el que saca no puede conducir, tiene que pasarla
 ## (y solo para atrás o al costado).
 var kickoff_pending: bool = false
+## Hace cuánto se espera el saque (el reloj se frena un rato, no para siempre).
+var kickoff_wait: float = 0.0
 ## Quién lleva la pelota (null = está suelta).
 var controller: Player = null
 ## Con qué se rellenan los lugares sin humano en la escena de prueba.
@@ -87,6 +89,8 @@ func reset_for_kickoff(team: int) -> void:
 	kickoff_team = team
 	kickoff_lock_left = Balance.match_settings.kickoff_lock_time
 	kickoff_pending = true
+	kickoff_wait = 0.0
+	MatchState.rules.clock_held = true
 
 
 ## Práctica: los humanos arrancan en tres cuartos de cancha con la pelota al pie
@@ -219,6 +223,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var s: PlayerBaseStats = Balance.player_base
 	kickoff_lock_left -= delta
+	_update_clock_hold(delta)
 	_separate_players(s)
 	_bodies_vs_keepers(s)
 	_apply_kickoff_lock(s)
@@ -284,6 +289,13 @@ func _bodies_vs_keepers(s: PlayerBaseStats) -> void:
 
 ## En el saque, los rivales del que saca se quedan en su mitad y fuera del
 ## círculo central hasta que se saque.
+## El reloj no corre mientras se espera el saque (hasta un máximo).
+func _update_clock_hold(delta: float) -> void:
+	if kickoff_pending:
+		kickoff_wait += delta
+	MatchState.rules.clock_held = kickoff_pending and kickoff_wait < Balance.match_settings.kickoff_clock_hold_max
+
+
 func _apply_kickoff_lock(s: PlayerBaseStats) -> void:
 	if kickoff_lock_left <= 0.0 and not kickoff_pending:
 		return

@@ -68,7 +68,12 @@ func _process(delta: float) -> void:
 		_save_left -= delta
 		_save_label.visible = _save_left > 0.0
 	_clock_label.text = "¡GOL DE ORO!" if MatchState.rules.golden_goal else MatchState.rules.clock_text()
-	_clock_label.modulate = Color(1.0, 0.85, 0.2) if MatchState.rules.golden_goal else Color.WHITE
+	if MatchState.rules.golden_goal:
+		_clock_label.modulate = Color(1.0, 0.85, 0.2)
+	elif MatchState.rules.clock_held or not MatchState.is_playing():
+		_clock_label.modulate = Color(0.6, 0.75, 1.0) # Reloj frenado: se ve celestito.
+	else:
+		_clock_label.modulate = Color.WHITE
 
 	if field_play == null or camera == null:
 		return

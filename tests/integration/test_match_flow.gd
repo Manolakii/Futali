@@ -54,7 +54,24 @@ func _score_in_right_goal() -> void:
 func test_match_starts_with_kickoff() -> void:
 	assert_true(MatchState.is_playing())
 	assert_eq(field.kickoff_team, MatchState.rules.kickoff_team)
-	assert_lt(MatchState.rules.time_left, Balance.match_settings.duration_seconds)
+	# Mientras se espera el saque, el reloj no corre.
+	assert_eq(MatchState.rules.time_left, Balance.match_settings.duration_seconds, "reloj frenado en el saque")
+	assert_true(MatchState.rules.clock_held)
+
+
+func test_clock_runs_after_kickoff_taken() -> void:
+	field.kickoff_pending = false
+	await wait_physics_frames(10)
+	assert_false(MatchState.rules.clock_held)
+	assert_lt(MatchState.rules.time_left, Balance.match_settings.duration_seconds, "ahora sí corre")
+
+
+func test_clock_hold_has_a_limit() -> void:
+	field.reset_for_kickoff(0)
+	field.kickoff_wait = Balance.match_settings.kickoff_clock_hold_max + 0.1
+	await wait_physics_frames(10)
+	assert_true(field.kickoff_pending, "todavía no sacó")
+	assert_false(MatchState.rules.clock_held, "pero el reloj ya corre: no se puede hacer tiempo")
 
 
 func test_celebration_can_be_skipped() -> void:
@@ -73,6 +90,7 @@ func test_time_up_shows_result_and_rematch() -> void:
 	MatchState.rules.time_left = 0.05
 	await wait_seconds(Balance.match_settings.celebration_min_time + 0.3)
 	MatchState.skip_celebration()
+	field.kickoff_pending = false # Sacaron: ahora el reloj corre.
 	await wait_physics_frames(10)
 	assert_true(MatchState.rules.is_finished())
 	assert_eq(MatchState.rules.winner, 0)
@@ -86,6 +104,7 @@ func test_time_up_shows_result_and_rematch() -> void:
 
 func test_golden_goal() -> void:
 	watch_signals(Events)
+	field.kickoff_pending = false
 	MatchState.rules.time_left = 0.05
 	await wait_physics_frames(5)
 	assert_signal_emitted(Events, "golden_goal_started")

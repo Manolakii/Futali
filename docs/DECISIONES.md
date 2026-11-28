@@ -458,3 +458,11 @@ Cómo se anota:
 - **La IA los usa:** la lata, si tiene un rival a menos de 14 m; la chatarra, si la vienen corriendo de atrás; las esporas, si el rival que lleva la pelota está cerca.
 - **Se borran** en el saque del medio y al reiniciar la práctica.
 - **Medición:** en 3 minutos solo de IA se ganaron 28 objetos (12 latas, 8 chatarras, 8 esporas) y hubo 15 goles. Es bastante caos: a confirmar jugando.
+
+## 2026-11-28 — Arreglo: el reloj en el saque del medio
+
+### Asumido
+
+- **El reloj se frena mientras se espera el saque del medio** y vuelve a correr cuando alguien toca la pelota. Antes seguía corriendo: con pocos segundos, el partido terminaba mientras el que sacaba esperaba.
+- **Como mucho 5 s frenado** (`kickoff_clock_hold_max` en `match.tres`). Después corre igual, así el que va perdiendo no puede hacer tiempo sin sacar.
+- **Reloj frenado = celestito.** Mientras está frenado (saque o festejo), el reloj se ve celeste en vez de blanco.

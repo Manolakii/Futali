@@ -9,6 +9,7 @@ golden_goal = true
 celebration_time = 2.5
 celebration_min_time = 0.4
 kickoff_lock_time = 1.0
+kickoff_clock_hold_max = 5.0
 kickoff_distance = 0.9
 golden_goal_banner_time = 2.5
 result_input_delay = 1.0
