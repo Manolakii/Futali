@@ -70,7 +70,7 @@ func _start() -> void:
 	PlayerManager.roster_active = true
 	start_requested.emit()
 	if change_scene_on_start:
-		get_tree().change_scene_to_file(MATCH_SCENE)
+		get_tree().change_scene_to_file.call_deferred(MATCH_SCENE)
 
 
 # --- Lectura por dispositivo ---

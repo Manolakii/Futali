@@ -57,7 +57,9 @@ func back_to_lobby() -> void:
 	for e: LobbyLogic.Entry in PlayerManager.lobby.entries:
 		e.ready = false
 	get_tree().paused = false
-	get_tree().change_scene_to_file(LOBBY_SCENE)
+	# Diferido: que se termine de procesar el botón antes de borrar esta escena
+	# (si no, el código sigue usando una escena que ya no existe y se cuelga).
+	get_tree().change_scene_to_file.call_deferred(LOBBY_SCENE)
 
 
 ## Arranca un partido nuevo (o la revancha), con saque sorteado.
