@@ -44,7 +44,7 @@ func test_ai_with_ball_near_goal_shoots() -> void:
 	# Puede probar el súper tiro: cargar + minijuego (como mucho, 0,7 + 2,5 s).
 	await wait_seconds(Balance.player_base.charge_full_time + Balance.super_shot.max_aim_time + 0.4)
 	assert_signal_emitted(Events, "ball_kicked", "la IA pateó")
-	assert_eq(ball.last_kick_player, p3)
+	assert_eq(ball.last_player, p3, "fue P3 (aunque después la haya tocado el arquero)")
 
 
 func test_ai_chases_loose_ball() -> void:
