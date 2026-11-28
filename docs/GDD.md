@@ -178,7 +178,8 @@ Todos decididos como parte del juego; el MVP arranca **solo con Partido rápido*
 
 Lo que hace adictivo a un fútbol arcade de contacto, hecho a nuestra manera:
 
-1. **Súper tiro:** cargás a fondo y aparece un minijuego de timing (frenar una barra en el punto justo). Si lo clavás, sale un tiro especial que puede valer 2 goles. El arquero tiene su propio minijuego para tapar.
+1. ~~**Súper tiro:** cargás a fondo y aparece un minijuego de timing (frenar una barra en el punto justo). Si lo clavás, sale un tiro especial que puede valer 2 goles. El arquero tiene su propio minijuego para tapar.~~ *(Reemplazado el 2026-11-28 por las jugadas épicas: al probarlo era imposible y no gustó.)*
+   **Jugadas épicas** [decidido 2026-11-28]: con una chilena, o con un bombazo al arco o al palo, todo pasa a súper cámara lenta desde que patea hasta que se define (gol, atajada o afuera), con la cámara acercándose a la pelota.
 2. **Pegar es parte del juego:** se puede voltear a cualquiera, tenga o no la pelota. Si a tu equipo le pegan, recibe un **objeto** del mundo TalinortIA (por ejemplo: esporas de Champaka que marean, chatarra de Pipo que hace tropezar, una lata que rebota). Ayuda solo al que va perdiendo.
 3. **Pase de primera:** si tocás de primera al recibir, el tiro sale más fuerte y el arquero reacciona peor.
 4. **Amague:** un botón para esquivar una barrida si lo hacés justo a tiempo.

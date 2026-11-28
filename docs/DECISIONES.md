@@ -392,3 +392,20 @@ Cómo se anota:
   - La pelota brilla con el color del equipo, con una estela ancha.
   - Carteles "¡¡SÚPER TIRO!!", "¡¡GOL DOBLE!!", "¡LA TAPÓ!" o "¡Le rompió las manos!".
 - **Arquero:** con la pelota alta llega al 80 % de costado (antes 55 %), porque en los partidos de IA el colocado al ángulo volvía a hacer casi todos los goles. Ahora, en partidos de 3 minutos solo de IA, los goles son variados y el arquero ataja alrededor del 70 %.
+
+## 2026-11-28 — Afuera el súper tiro con minijuego; adentro las jugadas épicas
+
+### Decidido
+
+- **Se saca el súper tiro con minijuego** (la barra, el gol doble, el duelo del arquero y el enfriamiento). Al probarlo era imposible, y no gustó la mecánica. *(Reemplaza las entradas del súper tiro de más arriba.)*
+- **Jugadas épicas:** cuando hacés una chilena o metés una buena bomba que puede ir al arco o al palo, todo pasa a súper cámara lenta desde que patea hasta que llega al arquero, para ver si es gol o no.
+- **Errores que viste:** la cámara lenta no andaba cuando pateaba la IA, y "¡TAPALA!" seguía en pantalla después del gol. Los dos venían del súper tiro (la pelota quedaba marcada como súper tiro adentro del arco, y la cámara lenta duraba un tiempo fijo). Desaparecen con él.
+
+### Asumido (números con F1, sección "Feel y cámara")
+
+- **Qué es épica:** una chilena o una volea que va al arco, o un tiro cargado a más del 75 % que va al arco o al palo (0,6 m de margen), desde menos de 18 m. El juego calcula hacia dónde va, comba incluida. Vale para humanos y para la IA.
+- **Cuánto dura:** desde la patada hasta que se define: la toca el arquero u otro, se frena, o 0,45 s después del gol (para verla entrar). Como mucho, 2,2 s reales.
+- **Cómo se ve:** el juego al 22 % de velocidad y la cámara acercándose a la pelota (al 62 % de la distancia, corrida hacia la jugada). Primero va el hitstop del bombazo y después la cámara lenta.
+- **Entre una y otra,** como mínimo 6 s, para que no se vuelva pesada.
+- Ahora un solo lugar (`FeelFx`) decide la velocidad del juego: hitstop, jugada épica o normal. Así no se pisan.
+- **Arquero:** se queda el ajuste de la pelota alta (llega al 80 % de costado), que venía en el mismo commit del súper tiro.
