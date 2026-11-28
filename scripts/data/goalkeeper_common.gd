@@ -19,6 +19,8 @@ extends Resource
 @export_range(0.0, 1.5, 0.05) var block_reach: float
 ## ...si la pelota va más baja que esto.
 @export_range(0.0, 2.5, 0.05) var block_max_height: float
+## Con una vaselina, retrocede hasta quedar a esto de la línea de gol.
+@export_range(0.0, 2.0, 0.05) var backpedal_line_distance: float
 @export_group("Ver el tiro")
 ## Una pelota hacia el arco más rápida que esto cuenta como tiro.
 @export_range(1.0, 30.0, 0.5) var shot_detect_min_speed: float

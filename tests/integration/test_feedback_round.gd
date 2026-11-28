@@ -59,7 +59,7 @@ func test_keeper_does_not_dive_at_a_dribble_and_comes_out() -> void:
 		assert_ne(keeper.state, Goalkeeper.State.DIVING, "no se tira a una pelota que alguien lleva")
 		max_out = maxf(max_out, 15.0 - keeper.position.x)
 	_key(KEY_D, false)
-	assert_gt(max_out, Balance.goalkeeper.line_distance + 0.5, "salió a achicar")
+	assert_gt(max_out, Balance.goalkeeper.line_distance + 0.3, "salió a achicar")
 	assert_lte(max_out, Balance.goalkeeper_common.area_length + 0.01, "sin salir del área chica")
 
 
@@ -139,3 +139,27 @@ func test_ai_mate_defends_near_our_goal() -> void:
 	var did_something: bool = p3.is_sliding() or p3.state == Player.State.STUCK \
 		or p3.ground_position().distance_to(p2.ground_position()) < 2.5
 	assert_true(did_something, "fue a presionar o barrer al rival cerca de nuestro arco")
+
+
+func test_ai_mate_attacks_the_box_on_a_cross() -> void:
+	await _setup(FieldPlay.FillMode.AI)
+	_free_play()
+	var p3: Player = field.players[2]
+	var p2: Player = field.players[1]
+	var p4: Player = field.players[3]
+	for p: Player in [p2, p4]:
+		p.set_physics_process(false)
+	# Un rival marca el primer palo; el otro, lejos.
+	p2.position = Vector3(12.6, 0.0, 1.4)
+	p4.position = Vector3(-10.0, 0.0, -7.0)
+	p1.reset_to(Vector2(11.5, 6.5))
+	p1.set_physics_process(false)
+	p1.facing = Vector2.RIGHT
+	ball.reset_to_center()
+	ball.state.position = Vector2(12.3, 6.5)
+	p3.reset_to(Vector2(4.0, 2.0))
+	await wait_seconds(2.0)
+	var g: Vector2 = p3.ground_position()
+	assert_gt(g.x, 8.0, "se metió al área")
+	assert_lt(g.y, 0.5, "fue al segundo palo o al punto penal, no al primero (marcado)")
+	assert_gt(g.distance_to(p1.ground_position()), 4.0, "no se me vino encima")

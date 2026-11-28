@@ -88,3 +88,85 @@ func test_current() -> void:
 	Balance.reload_all()
 	await _run_shots(500, "ACTUAL", func() -> void: pass)
 
+
+
+## Un rival conduce de verdad hacia el arco (el arquero sale a achicar) y patea.
+func _run_carried_shots(count: int, label: String, tweak: Callable) -> void:
+	var scene: Node3D = SCENE.instantiate()
+	add_child_autofree(scene)
+	var field: FieldPlay = scene.get_node("FieldPlay")
+	var ball: Ball = scene.get_node("Ball")
+	await wait_physics_frames(2)
+	field.fill_mode = FieldPlay.FillMode.DUMMIES
+	field.spawn_players()
+	field.kickoff_pending = false
+	field.kickoff_lock_left = 0.0
+	tweak.call()
+	var shooter: Player = field.players[0]
+	for p: Player in field.players:
+		p.set_physics_process(false)
+		p.position = Vector3(-14.0, 0.0, 8.0 - p.player_index)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var keeper: Goalkeeper = field.keepers[1]
+	var by_kind := {}
+	for i in count:
+		var kind: String = ["rasante", "cargado", "colocado"][i % 3]
+		var dist: float = rng.randf_range(5.0, 11.0)
+		var ang: float = deg_to_rad(rng.randf_range(-35.0, 35.0))
+		var shot_from := Vector2(15.0, 0.0) - Vector2.from_angle(ang) * dist
+		var run_dir: Vector2 = (Vector2(15.0, 0.0) - shot_from).normalized()
+		var start: Vector2 = shot_from - run_dir * 5.0
+		ball.reset_to_center()
+		keeper.reset_position()
+		# Conduce 5 m hacia el arco (0,7 s): el arquero lo ve venir y sale.
+		for f in 42:
+			var t: float = float(f) / 42.0
+			var me: Vector2 = start.lerp(shot_from, t)
+			shooter.position = Vector3(me.x, 0.0, me.y)
+			shooter.velocity = run_dir * 7.0
+			shooter.facing = run_dir
+			ball.state.position = me + run_dir * 0.87
+			ball.state.velocity = run_dir * 7.0
+			field.controller = shooter
+			await wait_physics_frames(1)
+		var from: Vector2 = ball.state.position
+		var aim_z: float = rng.randf_range(-1.0, 1.0) * (Balance.field.goal_width * 0.5 - 0.3)
+		var dir: Vector2 = (Vector2(15.0, aim_z) - from).normalized()
+		var before: int = MatchState.rules.score[0]
+		field.controller = null
+		match kind:
+			"rasante": ball.kick(dir * 22.0, 0.0, shooter)
+			"cargado": ball.kick(dir * 30.0, 0.0, shooter)
+			"colocado":
+				var curve := KickLogic.curve_shot(from, Vector2(15.0, aim_z), Vector2(15.0, 0.0), 17.0, Balance.player_base.placed_curve_deg)
+				ball.kick(curve.launch * 17.0, Balance.player_base.placed_lift, shooter)
+				ball.state.spin = curve.spin
+		Events.ball_kicked.emit(&"shot", 0.0, ball.get_center())
+		var outcome := "afuera"
+		for f in 120:
+			await wait_physics_frames(1)
+			if MatchState.rules.score[0] > before:
+				outcome = "gol"
+				break
+			if ball.last_kicker == keeper:
+				outcome = "atajada"
+				break
+		if not by_kind.has(kind):
+			by_kind[kind] = {"gol": 0, "atajada": 0, "afuera": 0}
+		by_kind[kind][outcome] += 1
+		if MatchState.is_celebrating():
+			MatchState.rules._celebration_elapsed = 99.0
+			MatchState.skip_celebration()
+		MatchState.rules.time_left = 999.0
+	gut.p("%s (conduciendo)" % label)
+	for k: String in by_kind:
+		var r: Dictionary = by_kind[k]
+		gut.p("    %s: ataja %d%% %s" % [k, roundi(100.0 * r["atajada"] / maxf(1, r["gol"] + r["atajada"])), str(r)])
+	pass_test("sim")
+
+
+func test_carried() -> void:
+	Balance.reload_all()
+	await _run_carried_shots(180, "ACTUAL", func() -> void: pass)
+

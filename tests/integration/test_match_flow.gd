@@ -120,13 +120,16 @@ func test_keeper_rebounds_cannon() -> void:
 	assert_eq(MatchState.rules.score, [0, 0])
 
 
-func test_placed_shot_to_top_corner_beats_keeper() -> void:
-	# Su debilidad: arriba, a los ángulos, llega menos.
+func test_keeper_on_the_ground_leaves_the_rebound() -> void:
+	# Su debilidad: después de tirarse queda en el piso. El rebote es gol.
 	field.kickoff_pending = false
-	ball.state.position = Vector2(8.0, -2.0)
-	var dir: Vector2 = (Vector2(15.0, 2.2) - ball.state.position).normalized()
-	ball.kick(dir * 20.0, 6.0, null)
-	await wait_seconds(0.8)
+	var keeper: Goalkeeper = field.keepers[1]
+	keeper.position = Vector3(13.9, 0.0, 2.0)
+	keeper.state = Goalkeeper.State.DOWN
+	keeper.set("_state_left", 1.0)
+	ball.state.position = Vector2(9.0, -1.0)
+	ball.kick((Vector2(15.0, -2.2) - ball.state.position).normalized() * 22.0, 0.0, null)
+	await wait_seconds(0.6)
 	assert_eq(MatchState.rules.score, [1, 0])
 
 

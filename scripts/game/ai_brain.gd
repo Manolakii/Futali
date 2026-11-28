@@ -14,6 +14,8 @@ var _sprint: bool = false
 var _hold: Dictionary[StringName, float] = {}
 var _has_ball_time: float = 0.0
 var _kickoff_wait: float = 0.0
+## Para los centros: a qué lugar del área está yendo (-1 = ninguno).
+var _box_run: int = -1
 
 
 func _init(p: Player) -> void:
@@ -133,6 +135,15 @@ func _decide(_delta: float) -> void:
 		for m: Player in mates:
 			if m != player and m.ground_position().distance_to(ball_pos) < s.team_ball_radius:
 				mate_carrier = m
+	if mate_carrier != null and AiLogic.in_cross_zone(mate_carrier.ground_position(), goal_x, attack, s.cross_zone_depth, f.goal_width * 0.5):
+		# Va a tirar el centro: ataco el primer palo, el segundo o el punto penal,
+		# donde haya menos marca.
+		var spots := AiLogic.box_run_spots(mate_carrier.ground_position(), goal_x, attack, s.near_post_depth, s.far_post_depth, s.penalty_spot_depth)
+		_box_run = AiLogic.pick_freest(spots, rival_pos, _box_run, s.box_run_hysteresis)
+		_go_to(spots[_box_run], s)
+		_sprint = me.distance_to(spots[_box_run]) > 1.5 and player.stamina_ratio() > 0.2
+		return
+	_box_run = -1
 	if mate_carrier != null:
 		# Me ofrezco en el lugar más libre adelante suyo, lejos de él.
 		var gk: GoalkeeperCommon = Balance.goalkeeper_common

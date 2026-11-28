@@ -207,6 +207,12 @@ func _update_dive(delta: float, common: GoalkeeperCommon) -> void:
 		_finish_dive(common)
 		return
 	var target := Vector2(position.x, clampf(c.point.y, -common.area_width * 0.5, common.area_width * 0.5))
+	# Si la pelota le va a pasar por arriba (una vaselina), retrocede hacia la
+	# línea mientras se tira, para llegar cuando la pelota baja.
+	if c.height > common.block_max_height:
+		var line := GoalkeeperLogic.predict_crossing_curved(ball.state.position, ball.state.height, ball.state.velocity, ball.state.vertical_speed, ball.state.spin, goal_x(), Balance.ball.gravity, common.shot_max_time)
+		var back_x: float = goal_x() - side * common.backpedal_line_distance
+		target = Vector2(back_x, clampf(line.point.y if line.valid else c.point.y, -common.area_width * 0.5, common.area_width * 0.5))
 	_move_toward(target, stats.lateral_speed, delta)
 
 

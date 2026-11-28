@@ -35,6 +35,14 @@ extends Resource
 @export_range(0.3, 5.0, 0.1) var mark_distance: float
 ## Probabilidad de barrer cuando el rival está cerca de nuestro arco.
 @export_range(0.0, 1.0, 0.05) var danger_tackle_chance: float
+## Si el compañero está a menos de esto de la línea de fondo y abierto, va a buscar el centro.
+@export_range(2.0, 15.0, 0.5) var cross_zone_depth: float
+## A qué distancia de la línea de fondo van el primer palo, el segundo y el punto penal.
+@export_range(0.5, 6.0, 0.1) var near_post_depth: float
+@export_range(0.5, 6.0, 0.1) var far_post_depth: float
+@export_range(2.0, 10.0, 0.1) var penalty_spot_depth: float
+## Para cambiar de lugar, el otro tiene que estar al menos esto más libre (en metros).
+@export_range(0.0, 5.0, 0.1) var box_run_hysteresis: float
 ## Barre si el rival con pelota está más cerca que esto.
 @export_range(0.5, 5.0, 0.1) var tackle_range: float
 ## Probabilidad de barrer cuando puede (por decisión).
