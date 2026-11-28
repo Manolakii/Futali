@@ -310,3 +310,32 @@ Cómo se anota:
 - **Cuando un compañero (o nuestro arquero) la patea hacia ella,** la IA sale a recibirla en sprint.
 - **Cuando un compañero la lleva,** la IA prueba 12 lugares adelante y a los costados y elige el más libre: pasillo del pase limpio, lejos de los rivales, un poco más adelante, fuera del área del arquero rival y sin cambiar de idea a cada rato.
 - **Arreglo de una regla:** con A, B o X ya no se puede patear una pelota que lleva un rival. Era una forma escondida de "robar tocándola", que contradecía la regla decidida. Si la lleva un rival, B es barrida y A es empujón. Lo encontró la simulación de partido solo de IA: aparecían "pases aéreos" que en realidad eran intentos de barrida.
+
+## 2026-11-28 — Arquero en el mano a mano, pase directo, saque e IA que defiende
+
+### Decidido
+
+- **El arquero no tiene que regalarse en el mano a mano:** que salga un poquito, achique y ataje. Tiene un **área chica**.
+- **A es pase directo al compañero:** casi no hay que apuntar; no es automático, pero si tocás A sale el pase.
+- **En el saque, el rival no puede pasar la mitad ni entrar al círculo central** hasta que se saque. **El que saca mira a su propio arco.**
+- **La IA compañera:** cuando el compañero la lleva, va a buscar el espacio para recibir (no a presionarlo); y defiende mejor (no se va para atrás dejando hacer el gol).
+
+### Asumido (números con F1)
+
+- **Arquero:**
+  - **Error arreglado:** confundía la pelota que lleva un rival conduciendo con un tiro y se tiraba antes. Ahora solo reacciona a pelotas que nadie lleva.
+  - **Sale a achicar** (a 5,5 m/s) si un rival con pelota está a menos de 8 m del arco, hasta quedar a 2,2 m de la pelota, sin salir del área chica (3 m).
+  - **Área chica:** 7 m × 4 m, dibujada en la cancha. Es la misma zona de la que el arquero no sale.
+  - **Brazos abiertos:** tapa sin tirarse lo que le pasa a menos de 0,55 m del cuerpo, por debajo de 1,5 m de altura.
+  - **Ve venir la comba:** antes, el colocado lo engañaba del todo (en un partido de IA, 7 de 12 goles fueron colocados).
+  - **Ángulos altos:** ahí llega al 55 % de costado (antes 40 %), para compensar.
+- **Medición:** en partidos de 3 minutos solo de IA, ataja entre el 55 y el 85 % (antes, la mitad). Contra tiros sueltos, el 71 %: colocados 54 %, de primera 67 %, rasantes 81 %.
+- **Pase con A:** sin mover el stick, va siempre al compañero. Moviéndolo, va al compañero salvo que apuntes a más de 110° de él.
+- **Saque:** el candado dura hasta que se saca, sin límite de tiempo. Círculo central de 3 m de radio.
+- **IA con la pelota de su equipo:**
+  - Si un compañero está a menos de 2 m de la pelota suelta, cuenta como que la tienen. Antes, cuando la pelota se te alejaba un poco al conducir, la IA creía que estaba suelta y venía hacia vos.
+  - Se ofrece lejos del que la lleva (más de 4 m), sin cruzarse por delante de él, y en sprint para despegarse.
+  - Cerca del arco rival puede ir a los costados del área chica, para el centro.
+- **IA defendiendo:**
+  - Presiona al que lleva la pelota si es la más cercana, o si el rival está a menos de 13 m de nuestro arco y nadie lo presiona. Se para a 1,3 m de él, del lado de nuestro arco, y barre con 65 % de probabilidad cerca del arco.
+  - Si el compañero ya presiona, marca al otro rival a 1,6 m, del lado de nuestro arco.
