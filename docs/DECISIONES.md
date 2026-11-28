@@ -409,3 +409,24 @@ Cómo se anota:
 - **Entre una y otra,** como mínimo 6 s, para que no se vuelva pesada.
 - Ahora un solo lugar (`FeelFx`) decide la velocidad del juego: hitstop, jugada épica o normal. Así no se pisan.
 - **Arquero:** se queda el ajuste de la pelota alta (llega al 80 % de costado), que venía en el mismo commit del súper tiro.
+
+## 2026-11-28 — Cámara épica que sigue la pelota y arquero que achica de verdad
+
+### Decidido
+
+- **En la jugada épica, la cámara sigue la pelota hacia adonde va,** para ver si la ataja el arquero, si pega en el palo o si es gol.
+- **En el mano a mano, el arquero tiene que achicar mejor:** no quedarse parado en la línea.
+
+### Asumido (números con F1)
+
+- **Error arreglado:** la cámara seguía al nodo de la pelota, que queda fijo en el medio de la cancha (lo que se mueve es la pelota dibujada). Ahora mira un punto entre la pelota y el lugar del arco al que va (al 40 % del camino), suavizado, y se acerca y se corre hacia la jugada.
+- **Arquero en el mano a mano:**
+  - Sale si un rival con pelota está a menos de 10 m, a 6,5 m/s.
+  - Se para sobre la línea pelota → arco, a un 40 % de la distancia, entre su lugar de siempre y 3,4 m afuera, casi el borde del área chica. Así cierra el ángulo a medida que el delantero se acerca.
+  - Si el delantero está a menos de 2,2 m, se tira a los pies a sacarle la pelota.
+  - Saliendo, tapa con los brazos hasta 0,6 m del cuerpo (parado, 0,3 m). Si le tiran una vaselina, sigue retrocediendo hacia la línea.
+- **Medición** (`tests/sim/sim_keeper.gd`):
+  - Rival que conduce y patea de 5 a 11 m: ataja el 88 % de los rasantes, el 73 % de los cargados y el 76 % de los colocados.
+  - Si el delantero se le mete a 3 a 5 m: ataja el 90 %, casi siempre tirándose a los pies.
+  - Para hacerle un gol en el mano a mano hay que definir antes, o picarla.
+  - La simulación contaba mal de cerca (seguía "conduciendo" aunque el arquero ya le hubiera sacado la pelota); ya está corregida.
