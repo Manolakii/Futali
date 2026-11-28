@@ -269,3 +269,30 @@ Cómo se anota:
 - **Sin la pelota:** el más cercano de cada equipo va a buscarla y barre con un 45 % de probabilidad si el rival con pelota está a menos de 2,2 m. El otro se ofrece adelante y del otro costado si su compañero la tiene, o cubre entre la pelota y su arco.
 - **Saque:** el más cercano se acerca y se la pasa al compañero (para atrás) después de medio segundo.
 - **Arreglo de un error:** al rearmar los jugadores (F2), el HUD buscaba los carteles de los jugadores borrados y tiraba errores.
+
+## 2026-11-28 — Pase más preciso y juego aéreo (idea 1½ de El vicio)
+
+### Decidido
+
+- **El pase tiene que ser un poco teledirigido al compañero:** que se note que es un pase, sin ser un misil.
+- **Juego aéreo por contexto, sin botón de salto:** R1 + A es pase por arriba (centro). X con la pelota en el aire es cabezazo, volea o chilena, según la altura y hacia dónde mirás.
+
+### Asumido (los números se cambian con F1, sección "Jugador")
+
+- **Pase:**
+  - Si apuntás a menos de 75° del compañero, se corrige hasta 35° hacia él (antes, 8 o 14°).
+  - Apunta adonde el compañero va a estar cuando llegue la pelota.
+  - En el aire dobla hacia él como mucho 40° por segundo, durante 0,9 s. Deja de doblar si otro la toca o si ya está a menos de 1,2 m del compañero.
+  - Si apuntás lejos del compañero, va derecho adonde apuntaste.
+- **Pase por arriba (R1 + A; I + J en teclado):** sale hacia arriba a 8,5 m/s, con la velocidad justa para bajar a 1 m de altura en el compañero (entre 6 y 20 m/s). También dobla hacia él.
+- **Remate aéreo (X con la pelota a más de 0,35 m de alto y a menos de 4,5 m):**
+  - El botón queda guardado 0,45 s hasta que la pelota esté al alcance.
+  - La cápsula salta hacia la pelota (0,35 s, a 8 m/s, 0,6 m de alto) y la toca si pasa a menos de 0,95 m.
+  - **Cabezazo** desde 1,2 m de alto: 18 m/s, pica hacia abajo.
+  - **Chilena** más abajo y de espaldas al arco (más de 100°): 27 m/s hacia el arco, con cámara lenta (al 30 % durante 0,45 s).
+  - **Volea**, si no: 26 m/s.
+  - Todo remate de un pase de un compañero cuenta como **de primera**.
+  - Si acierta, queda 0,3 s levantándose; si erra, 0,45 s.
+  - Carteles: "¡CABEZAZO!", "¡VOLEA!", "¡¡CHILENA!!".
+- **La IA** también remata de aire las pelotas que vienen de su compañero en ataque.
+- **Medición:** en 90 s de partido solo de IA hubo 6 goles, 16 tiros, 9 pases y 3 atajadas (`tests/sim/sim_ai_match.gd`).
