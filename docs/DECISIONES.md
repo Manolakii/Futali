@@ -430,3 +430,16 @@ Cómo se anota:
   - Si el delantero se le mete a 3 a 5 m: ataja el 90 %, casi siempre tirándose a los pies.
   - Para hacerle un gol en el mano a mano hay que definir antes, o picarla.
   - La simulación contaba mal de cerca (seguía "conduciendo" aunque el arquero ya le hubiera sacado la pelota); ya está corregida.
+
+## 2026-11-28 — Modo práctica
+
+### Decidido
+
+- **Modo práctica:** yo contra el arquero, o contra una IA, eligiendo si la IA me presiona, se queda quieta o no hay nadie.
+
+### Asumido
+
+- **Dónde se elige:** en el lobby, en la misma lista que la duración: "Práctica: vos contra el arquero", "con un rival quieto" o "con un rival que presiona".
+- **Cómo es:** sin reloj ni final. Los humanos atacan juntos el arco de la derecha, sin compañero IA. Arrancás en tres cuartos de cancha con la pelota al pie, y después de cada gol (festejo incluido) la pelota vuelve a tus pies. R también la devuelve.
+- **Cambiar el rival en vivo:** cruz arriba o abajo del joystick, o F2.
+- **El rival que presiona** solo defiende: presiona y barre como la IA, y si se queda con la pelota te la devuelve con un pase al medio segundo.
