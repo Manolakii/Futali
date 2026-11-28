@@ -59,12 +59,31 @@ func test_dummy_controls_ball() -> void:
 	assert_eq(field.controller, p2)
 
 
-func test_touching_ball_first_steals_it() -> void:
-	# P2 la tiene mirando hacia P1; P1 se mete y la toca: es suya.
+func test_touching_carried_ball_does_not_steal() -> void:
+	# P2 la tiene mirando hacia P1; P1 se mete y la toca: igual la sigue teniendo P2.
 	await _give_ball_to_p2(Vector2(2.0, 0.0), Vector2.LEFT)
 	p1.position = Vector3(-1.0, 0.0, 0.0)
 	_key(KEY_D, true)
 	await wait_seconds(0.4)
+	_key(KEY_D, false)
+	assert_eq(field.controller, p2, "el que la lleva tiene mucho control")
+
+
+func test_touch_steal_can_be_turned_on() -> void:
+	Balance.player_base.touch_steals_carried_ball = true
+	await _give_ball_to_p2(Vector2(2.0, 0.0), Vector2.LEFT)
+	p1.position = Vector3(-1.0, 0.0, 0.0)
+	_key(KEY_D, true)
+	await wait_seconds(0.4)
+	_key(KEY_D, false)
+	assert_eq(field.controller, p1)
+
+
+func test_loose_ball_goes_to_first_touch() -> void:
+	ball.state.position = Vector2(0.0, 0.0)
+	p1.position = Vector3(-1.5, 0.0, 0.0)
+	_key(KEY_D, true)
+	await wait_seconds(0.3)
 	_key(KEY_D, false)
 	assert_eq(field.controller, p1)
 
@@ -83,14 +102,22 @@ func test_body_bump_only_staggers() -> void:
 	assert_eq(field.controller, p2, "pero la sigue teniendo")
 
 
-func test_tackle_ball_first_is_clean_steal() -> void:
+func test_tackle_ball_first_carries_ball() -> void:
+	# Barrida de frente: toca la pelota, se la lleva puesta y nadie se cae.
 	await _give_ball_to_p2(Vector2(2.0, 0.0), Vector2.LEFT)
-	p1.position = Vector3(-1.0, 0.0, 0.0)
+	p1.position = Vector3(-0.5, 0.0, 0.0)
 	p1.facing = Vector2.RIGHT
 	await _tap(KEY_L)
-	await wait_physics_frames(20)
-	assert_eq(field.controller, p1, "robo limpio")
+	await wait_physics_frames(8)
+	assert_eq(field.tackle_carrier, p1, "se la lleva puesta")
+	assert_null(field.controller, "mientras tanto no es de nadie")
+	assert_lt(ball.state.position.distance_to(p1.ground_position()), 1.0, "va pegada al pie")
 	assert_false(p2.is_down(), "nadie se cae")
+	await wait_seconds(Balance.player_base.tackle_duration)
+	assert_null(field.tackle_carrier, "la soltó")
+	assert_eq(p1.state, Player.State.STUCK, "todavía se está levantando")
+	await wait_seconds(Balance.player_base.tackle_recovery + 0.05)
+	assert_eq(p1.state, Player.State.NORMAL, "se levantó")
 
 
 func test_tackle_player_first_knocks_down() -> void:
@@ -101,6 +128,7 @@ func test_tackle_player_first_knocks_down() -> void:
 	await _tap(KEY_L)
 	await wait_physics_frames(6)
 	assert_true(p2.is_down(), "lo volteó")
+	assert_eq(p1.state, Player.State.STUCK, "el que barrió no se levanta al toque")
 	assert_ne(field.controller, p2, "la pelota quedó suelta")
 	assert_signal_emitted(Events, "player_tackled")
 	await wait_seconds(Balance.player_base.knockdown_time + 0.1)

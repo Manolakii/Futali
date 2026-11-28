@@ -102,6 +102,8 @@ func _rebuild() -> void:
 				_add_header(prop["name"] as String, 15, Color(0.6, 0.8, 1.0))
 			elif usage & PROPERTY_USAGE_SCRIPT_VARIABLE and (prop["type"] == TYPE_FLOAT or prop["type"] == TYPE_INT):
 				_add_row(res, prop)
+			elif usage & PROPERTY_USAGE_SCRIPT_VARIABLE and prop["type"] == TYPE_BOOL:
+				_add_toggle(res, prop["name"] as String)
 
 
 func _add_header(text: String, font_size: int, color: Color) -> void:
@@ -159,6 +161,18 @@ func _add_row(res: Resource, prop: Dictionary) -> void:
 	spin.value_changed.connect(func(v: float) -> void:
 		slider.set_value_no_signal(v)
 		_apply(res, prop_name, v, is_int))
+
+
+func _add_toggle(res: Resource, prop_name: String) -> void:
+	var check := CheckBox.new()
+	check.text = prop_name.capitalize()
+	check.focus_mode = Control.FOCUS_NONE
+	check.set_pressed_no_signal(bool(res.get(prop_name)))
+	check.toggled.connect(func(on: bool) -> void:
+		res.set(prop_name, on)
+		_status.text = "(sin guardar)"
+		Events.balance_changed.emit(res))
+	_content.add_child(check)
 
 
 func _apply(res: Resource, prop_name: String, value: float, is_int: bool) -> void:

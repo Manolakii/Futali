@@ -33,6 +33,8 @@ var slide_direction: Vector2 = Vector2.RIGHT
 var push_requested: bool = false
 
 var _state_left: float = 0.0
+## La barrida ya tocó algo (pelota o jugador).
+var _tackle_hit: bool = false
 var _invulnerable_left: float = 0.0
 var _stagger_left: float = 0.0
 var _push_cooldown_left: float = 0.0
@@ -132,11 +134,20 @@ func apply_push(impulse: Vector2) -> void:
 	_push_velocity += impulse
 
 
-## La barrida tocó algo: termina en el acto (sin quedar clavado).
-func end_slide() -> void:
-	if state == State.SLIDING:
-		state = State.NORMAL
-		velocity = slide_direction * Balance.player_base.run_speed
+func tackle_has_hit() -> bool:
+	return _tackle_hit
+
+
+## La barrida tocó algo. Si `stop`, frena ahí (chocó a un jugador); si no, sigue
+## deslizando hasta el final (se lleva la pelota puesta). Igual tarda en levantarse.
+func register_tackle_hit(stop: bool) -> void:
+	if state != State.SLIDING:
+		return
+	_tackle_hit = true
+	if stop:
+		state = State.STUCK
+		_state_left = Balance.player_base.tackle_recovery
+		velocity = Vector2.ZERO
 
 
 func start_push_cooldown() -> void:
@@ -187,9 +198,10 @@ func _update_slide(delta: float, s: PlayerBaseStats) -> void:
 	velocity = slide_direction * (s.tackle_distance / maxf(0.01, s.tackle_duration))
 	_state_left -= delta
 	if _state_left <= 0.0:
-		# No tocó nada: queda clavado un momento.
+		# Termina en el piso: si erró, queda clavado más tiempo.
 		state = State.STUCK
-		_state_left = s.tackle_miss_stuck
+		_state_left = s.tackle_recovery if _tackle_hit else s.tackle_miss_stuck
+		velocity *= 0.3
 
 
 func _update_recovery(delta: float, s: PlayerBaseStats) -> void:
@@ -238,6 +250,7 @@ func _update_actions(delta: float, s: PlayerBaseStats) -> void:
 
 func _start_slide() -> void:
 	state = State.SLIDING
+	_tackle_hit = false
 	_state_left = Balance.player_base.tackle_duration
 	slide_direction = input.move.normalized() if input.move.length() > 0.1 else facing
 	facing = slide_direction

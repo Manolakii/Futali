@@ -58,13 +58,20 @@ extends Resource
 @export_range(0.0, 0.5, 0.01) var contest_window: float
 ## Parte del desempate que es cercanía y orientación (el resto es el peso).
 @export_range(0.0, 1.0, 0.05) var contest_proximity_share: float
+## Si está apagado, al que lleva la pelota no se la sacan tocándola: solo barriendo.
+@export var touch_steals_carried_ball: bool
 ## Después de robarla, durante este tiempo no te la pueden sacar tocándola (sí barriendo).
 @export_range(0.0, 1.0, 0.01) var steal_protection: float
 @export_range(0.5, 8.0, 0.1) var tackle_distance: float
 @export_range(0.1, 1.0, 0.01) var tackle_duration: float
 ## Radio del "pie" de la barrida.
 @export_range(0.1, 1.0, 0.01) var tackle_foot_radius: float
+## Si la barrida tocó algo, tarda esto en levantarse.
+@export_range(0.0, 2.0, 0.01) var tackle_recovery: float
+## Si erró, queda clavado esto.
 @export_range(0.0, 2.0, 0.01) var tackle_miss_stuck: float
+## Al terminar la barrida, la pelota que se llevó puesta sale rodando a esta velocidad.
+@export_range(0.0, 15.0, 0.5) var tackle_ball_release_speed: float
 @export_range(0.0, 3.0, 0.05) var knockdown_time: float
 @export_range(0.0, 2.0, 0.05) var getup_invulnerable: float
 @export_range(0.0, 1.0, 0.01) var stagger_time: float

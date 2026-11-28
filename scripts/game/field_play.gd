@@ -14,6 +14,9 @@ var controller: Player = null
 ## Las cápsulas quietas rellenan los lugares sin humano.
 var dummies_enabled: bool = true
 
+## El que barrió y se lleva la pelota puesta (null = nadie).
+var tackle_carrier: Player = null
+
 ## Tiempo que queda para que otro "empate" la pelota que se acaba de ganar suelta.
 var _contest_left: float = 0.0
 ## Tiempo que queda de protección después de un robo.
@@ -44,6 +47,7 @@ func spawn_players() -> void:
 		p.queue_free()
 	players.clear()
 	controller = null
+	tackle_carrier = null
 
 	var joys: Array[int] = []
 	joys.assign(Input.get_connected_joypads())
@@ -77,6 +81,7 @@ func _physics_process(delta: float) -> void:
 	_resolve_pushes(s)
 	_resolve_tackles(s)
 	_ball_vs_bodies(s)
+	_carry_tackled_ball(s)
 	_update_control(delta, s)
 
 
@@ -141,7 +146,7 @@ func _resolve_pushes(s: PlayerBaseStats) -> void:
 func _resolve_tackles(s: PlayerBaseStats) -> void:
 	var b: BallSettings = Balance.ball
 	for p: Player in players:
-		if not p.is_sliding():
+		if not p.is_sliding() or p.tackle_has_hit():
 			continue
 		var foot: Vector2 = p.ground_position() + p.slide_direction * s.body_radius
 		var ball_dist: float = foot.distance_to(ball.state.position)
@@ -159,17 +164,18 @@ func _resolve_tackles(s: PlayerBaseStats) -> void:
 
 		var hit := DuelLogic.first_tackle_contact(ball_hit, ball_dist, victim_hit, victim_dist)
 		if hit == DuelLogic.TACKLE_BALL:
-			# Toca primero la pelota: robo limpio, nadie se cae.
-			p.end_slide()
-			_set_controller(p, true)
-			ball.state.velocity = p.velocity
+			# Toca primero la pelota: nadie se cae, y se la lleva puesta
+			# hasta el final de la barrida. Ahí queda en disputa.
+			p.register_tackle_hit(false)
+			controller = null
+			tackle_carrier = p
 		elif hit >= 0:
 			# Toca primero al jugador: lo voltea y la pelota queda suelta.
 			var victim: Player = victims[hit]
 			victim.knock_down()
 			if controller == victim:
 				controller = null
-			p.end_slide()
+			p.register_tackle_hit(true)
 			Events.player_tackled.emit(victim.global_position + Vector3.UP * 0.5)
 
 
@@ -194,6 +200,23 @@ func _ball_vs_bodies(s: PlayerBaseStats) -> void:
 			bs.velocity -= n * rel_n * (1.0 + s.body_restitution)
 
 
+## Mientras dura la barrida, la pelota va pegada al pie. Al terminar, sale rodando.
+func _carry_tackled_ball(s: PlayerBaseStats) -> void:
+	if tackle_carrier == null:
+		return
+	var b: BallSettings = Balance.ball
+	var p: Player = tackle_carrier
+	if is_instance_valid(p) and p.is_sliding():
+		ball.state.position = p.ground_position() + p.slide_direction * (s.body_radius + b.radius + 0.05)
+		ball.state.velocity = p.velocity
+		ball.state.height = 0.0
+		ball.state.vertical_speed = 0.0
+	else:
+		if is_instance_valid(p):
+			ball.state.velocity = p.slide_direction * s.tackle_ball_release_speed
+		tackle_carrier = null
+
+
 # --- Quién la lleva ---
 
 func _update_control(delta: float, s: PlayerBaseStats) -> void:
@@ -201,6 +224,9 @@ func _update_control(delta: float, s: PlayerBaseStats) -> void:
 	var bs := ball.state
 	_contest_left -= delta
 	_protection_left -= delta
+	if tackle_carrier != null:
+		controller = null
+		return
 
 	# ¿El que la lleva la sigue teniendo?
 	if controller != null:
@@ -235,7 +261,7 @@ func _update_control(delta: float, s: PlayerBaseStats) -> void:
 				if winner != controller:
 					_set_controller(winner, false)
 				_contest_left = 0.0
-			elif _protection_left <= 0.0:
+			elif s.touch_steals_carried_ball and _protection_left <= 0.0:
 				# Un rival se metió y la tocó: es suya.
 				_set_controller(_pick_winner(rivals, s), true)
 
@@ -274,6 +300,7 @@ func _on_ball_kicked(_kind: StringName, _power: float, _position: Vector3) -> vo
 
 func _on_ball_reset() -> void:
 	controller = null
+	tackle_carrier = null
 
 
 func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
