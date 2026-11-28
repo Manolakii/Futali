@@ -320,8 +320,8 @@ func _build() -> void:
 	help.add_theme_color_override("font_outline_color", Color.BLACK)
 	help.add_theme_constant_override("outline_size", 6)
 	help.text = "\n".join([
-		"Moverse: WASD / stick izq.   Sprint: Shift / RT   ·   Barrida: L / B   ·   Empujón (sin pelota): J / A",
-		"Pase: J / A (por arriba: I + J / R1 + A)   ·   Tiro: Espacio / X (mantené para cargar)   ·   Colocado: I + Espacio / R1 + X   ·   Globo: K / Y",
+		"Moverse: WASD / stick izq.   Sprint: Shift / RT   ·   Sin pelota: barrida L / B, empujón J / A",
+		"Pase: J / A   ·   Pase aéreo: L / B   ·   Tiro: Espacio / X (mantené para cargar)   ·   Colocado: I + Espacio / R1 + X   ·   Globo: K / Y",
 		"Pelota en el aire + Espacio / X: cabezazo, volea o chilena (de espaldas al arco)",
 		"Start / Esc: pausa   ·   F1 / Back: panel de números   ·   R: pelota al medio   ·   F2: lugares vacíos (IA / quietas / nada)",
 	])

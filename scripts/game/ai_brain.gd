@@ -96,7 +96,14 @@ func _decide(_delta: float) -> void:
 
 	# --- Sin la pelota ---
 	if ball.is_held():
-		_go_to(AiLogic.cover_spot(ball_pos, own_goal, 0.5), s)
+		var holder_team: int = (ball.holder as Goalkeeper).team if ball.holder is Goalkeeper else -1
+		if holder_team == player.team:
+			# La tiene nuestro arquero: me abro y me ofrezco para el saque (nunca lo voy a buscar).
+			var lane: float = 1.0 if player.player_index % 2 == 0 else -1.0
+			_go_to(Vector2(-attack * hl * 0.25, lane * f.width * 0.3), s)
+		else:
+			# La tiene el arquero rival: vuelvo a defender.
+			_go_to(AiLogic.cover_spot(Vector2(0.0, 0.0), own_goal, 0.55), s)
 		return
 	var carrier: Player = fp.controller
 	var mate_pos: Array[Vector2] = []
@@ -109,9 +116,20 @@ func _decide(_delta: float) -> void:
 		_press(PlayerInput.SHOT, Vector2(goal_x, 0.0) - me)
 		return
 
+	# Un compañero (o nuestro arquero) la acaba de patear hacia acá: salgo a recibirla.
+	var kicker: Player = ball.last_kick_player as Player
+	var mate_passed: bool = kicker != null and kicker != player and kicker.team == player.team
+	if ball.last_kicker is Goalkeeper and (ball.last_kicker as Goalkeeper).team == player.team:
+		mate_passed = i_chase
+	if carrier == null and mate_passed and ball.time_since_kick < Balance.player_base.one_touch_max_flight and ball.speed() > 2.0:
+		_go_to(AiLogic.intercept_point(ball_pos, ball.state.velocity, me, Balance.player_base.run_speed), s)
+		_sprint = true
+		return
+
 	if carrier != null and carrier.team == player.team:
-		# Un compañero la tiene: me ofrezco adelante y del otro lado.
-		_go_to(AiLogic.support_spot(carrier.ground_position(), attack, s.support_ahead, s.support_side, hl, f.width * 0.5), s)
+		# Un compañero la tiene: me ofrezco en el lugar más libre adelante suyo.
+		var spot := AiLogic.best_support_spot(carrier.ground_position(), me, attack, rival_pos, s.pass_lane_width, hl, f.width * 0.5, Balance.goalkeeper_common.area_length + 0.5)
+		_go_to(spot, s)
 	elif i_chase:
 		var target: Vector2 = AiLogic.intercept_point(ball_pos, ball.state.velocity, me, Balance.player_base.run_speed)
 		if carrier != null and me.distance_to(carrier.ground_position()) < s.tackle_range and _rng.randf() < s.tackle_chance:

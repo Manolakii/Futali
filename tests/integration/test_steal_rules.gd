@@ -161,3 +161,24 @@ func test_push_moves_rival() -> void:
 	await wait_seconds(0.4)
 	assert_gt(p2.position.x, 1.4, "lo corrió")
 	assert_false(p2.is_down(), "pero no lo volteó")
+
+
+func test_kicking_a_rivals_ball_is_not_allowed() -> void:
+	# P2 la lleva; P1 se pega y aprieta pase y tiro: no se la puede patear.
+	await _give_ball_to_p2(Vector2(2.0, 0.0), Vector2.LEFT)
+	p1.reset_to(Vector2(0.4, 0.0))
+	p1.facing = Vector2.RIGHT
+	for key: Key in [KEY_J, KEY_SPACE]:
+		await _tap(key)
+		await wait_physics_frames(4)
+	assert_eq(field.controller, p2, "la sigue teniendo P2")
+	assert_ne(ball.last_kick_player, p1, "P1 no la pateó")
+
+
+func test_b_next_to_rival_with_ball_is_a_tackle() -> void:
+	await _give_ball_to_p2(Vector2(2.0, 0.0), Vector2.LEFT)
+	p1.reset_to(Vector2(0.3, 0.0))
+	p1.facing = Vector2.RIGHT
+	await _tap(KEY_L)
+	await wait_physics_frames(2)
+	assert_true(p1.is_sliding() or p1.state == Player.State.STUCK, "barrió, no pateó")

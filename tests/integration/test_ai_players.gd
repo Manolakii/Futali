@@ -66,3 +66,52 @@ func test_ai_kicker_takes_kickoff_backward() -> void:
 	await wait_seconds(2.5)
 	assert_false(field.kickoff_pending, "la IA sacó")
 	assert_signal_emitted(Events, "ball_kicked")
+
+
+func test_ai_does_not_crowd_own_keeper() -> void:
+	# P3 (IA, equipo 0) cerca de su arco; su arquero agarra la pelota.
+	var p3: Player = field.players[2]
+	p3.reset_to(Vector2(-11.0, 2.0))
+	var keeper: Goalkeeper = field.keepers[0]
+	ball.reset_to_center()
+	ball.hold(keeper)
+	keeper.state = Goalkeeper.State.HOLDING
+	keeper.set("_state_left", 5.0) # Que la retenga un rato largo.
+	await wait_seconds(0.8)
+	assert_gt(p3.ground_position().distance_to(keeper.ground_position()), 3.5, "se abrió, no lo fue a buscar")
+
+
+func test_ai_comes_to_receive_a_pass() -> void:
+	var p1: Player = field.players[0]
+	var p3: Player = field.players[2]
+	for p: Player in field.players:
+		if p != p1 and p != p3:
+			p.position = Vector3(12.0, 0.0, -8.0)
+	p1.reset_to(Vector2(-8.0, 0.0))
+	p3.reset_to(Vector2(2.0, 0.0))
+	ball.reset_to_center()
+	ball.state.position = Vector2(-5.3, 0.0)
+	ball.kick(Vector2(6.0, 0.0), 0.0, p1)
+	ball.chain_team = 0
+	var start_dist: float = p3.ground_position().distance_to(ball.state.position)
+	await wait_seconds(0.6)
+	assert_lt(p3.position.x, 2.0, "fue hacia la pelota, no para atrás")
+	assert_lt(p3.ground_position().distance_to(ball.state.position), start_dist - 2.0)
+
+
+func test_ai_offers_in_open_space() -> void:
+	var p1: Player = field.players[0]
+	var p3: Player = field.players[2]
+	var p2: Player = field.players[1]
+	p1.reset_to(Vector2(-4.0, 0.0))
+	ball.reset_to_center()
+	ball.state.position = Vector2(-3.3, 0.0)
+	await wait_physics_frames(4)
+	assert_eq(field.controller, p1)
+	# Un rival parado justo adelante y arriba: la IA no se tiene que esconder atrás de él.
+	p2.set_physics_process(false)
+	p2.position = Vector3(1.0, 0.0, -3.0)
+	p3.reset_to(Vector2(-8.0, -4.0))
+	await wait_seconds(1.5)
+	assert_gt((p3.position.x - p1.position.x), 1.0, "se ofrece adelante")
+	assert_gt(p3.ground_position().distance_to(p2.ground_position()), 2.0, "lejos del rival")

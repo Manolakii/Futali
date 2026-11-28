@@ -8,7 +8,7 @@ extends Node3D
 
 enum State { NORMAL, SLIDING, STUCK, DOWN, AERIAL }
 
-## Pase por arriba / centro (R1 + A).
+## Pase por arriba / centro (B con la pelota cerca).
 const LOFTED := &"lofted"
 
 ## Tiro colocado (R1 + X).
@@ -276,17 +276,20 @@ func _apply_push_and_walls(delta: float, s: PlayerBaseStats) -> void:
 
 func _update_actions(delta: float, s: PlayerBaseStats) -> void:
 	if input.is_pressed(PlayerInput.PASS):
-		# A: con la pelota cerca es pase (R1 + A: por arriba); sin pelota, empujón.
+		# A: con la pelota cerca es pase; sin pelota, empujón.
 		if _ball_close(s):
-			var lofted: bool = input.is_held(PlayerInput.PLACE_MOD)
-			_buffer_action(LOFTED if lofted else PlayerInput.PASS, 0.0, s)
+			_buffer_action(PlayerInput.PASS, 0.0, s)
 		elif _push_cooldown_left <= 0.0:
 			push_requested = true
 	if input.is_pressed(PlayerInput.LOB):
 		_buffer_action(PlayerInput.LOB, 0.0, s)
-	if input.is_pressed(PlayerInput.TACKLE) and not _has_ball():
-		_start_slide()
-		return
+	if input.is_pressed(PlayerInput.TACKLE):
+		# B: con la pelota cerca es pase aéreo (centro); sin pelota, barrida.
+		if _ball_close(s):
+			_buffer_action(LOFTED, 0.0, s)
+		elif not _has_ball():
+			_start_slide()
+			return
 	_update_shot_button(delta, s)
 	if _aerial_buffer_left > 0.0 and _aerial_ready(s):
 		_start_aerial(s)
@@ -343,9 +346,17 @@ func _update_shot_button(delta: float, s: PlayerBaseStats) -> void:
 		_placing = false
 
 
+## La pelota está cerca y se puede patear: es mía o está suelta. Si la lleva un
+## rival, no: al que la lleva solo se la sacás barriendo (DECISIONES 2026-11-28).
 func _ball_close(s: PlayerBaseStats) -> bool:
 	if ball == null or ball.is_held():
 		return false
+	if field_play != null:
+		var owner_player: Player = field_play.controller
+		if owner_player != null and owner_player != self and owner_player.team != team:
+			return false
+		if field_play.tackle_carrier != null and field_play.tackle_carrier != self:
+			return false
 	return ball.state.position.distance_to(ground_position()) <= s.dribble_control_radius \
 		and ball.state.height <= s.kick_max_height
 
@@ -449,7 +460,7 @@ func _buffer_action(action: StringName, charge: float, s: PlayerBaseStats) -> vo
 
 
 func _can_kick(s: PlayerBaseStats) -> bool:
-	if ball == null or ball.is_held():
+	if not _ball_close(s):
 		return false
 	var dist: float = ball.state.position.distance_to(ground_position())
 	return dist <= s.kick_reach and ball.state.height <= s.kick_max_height

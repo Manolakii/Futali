@@ -33,7 +33,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	for key: Key in [KEY_SPACE, KEY_D, KEY_W, KEY_A, KEY_S, KEY_J, KEY_I]:
+	for key: Key in [KEY_SPACE, KEY_D, KEY_W, KEY_A, KEY_S, KEY_J, KEY_I, KEY_L]:
 		_key(key, false)
 	Engine.time_scale = 1.0
 
@@ -84,11 +84,9 @@ func test_pass_far_from_mate_goes_where_aimed() -> void:
 
 func test_lofted_pass_arrives_high_at_mate() -> void:
 	await _setup_pass()
-	_key(KEY_I, true)
-	_key(KEY_J, true)
+	_key(KEY_L, true)
 	await wait_physics_frames(2)
-	_key(KEY_J, false)
-	_key(KEY_I, false)
+	_key(KEY_L, false)
 	await wait_physics_frames(4)
 	assert_gt(ball.state.height, 0.3, "salió por arriba")
 	# Esperamos a que llegue cerca de P3 y miramos a qué altura viene.
