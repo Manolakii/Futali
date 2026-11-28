@@ -65,3 +65,17 @@ func test_freest_teammate() -> void:
 	assert_eq(GoalkeeperLogic.freest_teammate(mates, rivals, 4.0, -15.0), 1)
 	var none: Array[Vector2] = []
 	assert_eq(GoalkeeperLogic.freest_teammate(none, rivals, 4.0, -15.0), -1)
+
+
+func test_curved_crossing_without_spin_matches_straight() -> void:
+	var a := GoalkeeperLogic.predict_crossing(Vector2(5.0, 0.0), 0.0, Vector2(10.0, 2.0), 0.0, 14.0, 15.0)
+	var b := GoalkeeperLogic.predict_crossing_curved(Vector2(5.0, 0.0), 0.0, Vector2(10.0, 2.0), 0.0, 0.0, 14.0, 15.0)
+	assert_almost_eq(a.point.y, b.point.y, 0.0001)
+
+
+func test_curved_crossing_sees_the_curve() -> void:
+	# Sale apuntando afuera (y = +4 al llegar), pero la comba la cierra hacia adentro.
+	var straight := GoalkeeperLogic.predict_crossing(Vector2(5.0, 0.0), 0.0, Vector2(10.0, 4.0), 0.0, 14.0, 15.0)
+	var curved := GoalkeeperLogic.predict_crossing_curved(Vector2(5.0, 0.0), 0.0, Vector2(10.0, 4.0), 0.0, -0.8, 14.0, 15.0)
+	assert_true(curved.valid)
+	assert_lt(curved.point.y, straight.point.y - 0.5, "la curva la mete hacia adentro")

@@ -26,6 +26,33 @@ static func predict_crossing(pos: Vector2, height: float, vel: Vector2, vertical
 	return c
 
 
+## Como predict_crossing, pero con comba: la dirección gira `spin` rad/s.
+## Se calcula paso a paso (sin comba, da lo mismo que predict_crossing).
+static func predict_crossing_curved(pos: Vector2, height: float, vel: Vector2, vertical_speed: float, spin: float, line_x: float, gravity: float, max_time: float = 2.5) -> Crossing:
+	if absf(spin) < 0.001:
+		return predict_crossing(pos, height, vel, vertical_speed, line_x, gravity)
+	var c := Crossing.new()
+	var p: Vector2 = pos
+	var v: Vector2 = vel
+	var dt: float = 1.0 / 120.0
+	var t: float = 0.0
+	var side: float = signf(line_x - pos.x)
+	while t < max_time:
+		var next: Vector2 = p + v * dt
+		if signf(line_x - next.x) != side:
+			var frac: float = (line_x - p.x) / maxf(1e-6, next.x - p.x)
+			c.valid = true
+			c.time = t + dt * frac
+			c.point = p.lerp(next, frac)
+			if height > 0.0 or vertical_speed > 0.0:
+				c.height = maxf(0.0, height + vertical_speed * c.time - 0.5 * gravity * c.time * c.time)
+			return c
+		p = next
+		v = v.rotated(spin * dt)
+		t += dt
+	return c
+
+
 ## Punto ideal: sobre la línea pelota → centro del arco, a `line_distance` de la línea de gol.
 ## `side` es el lado del arco (-1 o 1). `max_z` limita cuánto se corre de costado
 ## (no conviene que pase el palo). Si la pelota está cerca de la línea de fondo,
