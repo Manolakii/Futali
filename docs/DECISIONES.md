@@ -217,3 +217,24 @@ Cómo se anota:
 - **Orden:** primero la Fase 4 (co-op local). Después, una fase nueva, **"Fase 4½ — El vicio"**, antes de los arqueros con personalidad. Las ideas se suman de a una, probando cada una.
 - **La Fase 3 queda aprobada** jugando (con el arquero más chico y el arco más grande).
 - Lo que estas ideas cambien de reglas marcadas como [decidido] (por ejemplo, "chocar al que la lleva no se la saca") se decide en la Fase 4½, idea por idea.
+
+## 2026-11-28 — Fase 4, co-op local (Claude Code)
+
+### Asumido
+
+- **El lobby se escribió de cero,** no se copió el `PlayerManager` de TalinortIA, porque no lo tenía a mano. Si el de TalinortIA tiene algo que conviene (por ejemplo, cómo se ve o cómo maneja los dispositivos), se trae y se adapta.
+- **Lobby:**
+  - Te unís con A o Start (en teclado, Espacio, Enter o J). Te toca el primer color libre y el equipo con menos gente.
+  - Izquierda / derecha elige equipo (máximo 2 por equipo); arriba / abajo, personaje (se pueden repetir).
+  - A: listo. B: deja de estar listo, y otra B te saca.
+  - Cuando todos están listos, izquierda / derecha elige la duración y A arranca.
+  - Teclado: uno solo, y se maneja igual que un joystick (WASD o flechas).
+- **Se puede arrancar con un solo jugador** (práctica contra el arquero), para probar sin amigos. Con 2 o 3, el equipo incompleto juega con uno menos.
+- **Duraciones:** 2, 3 (por defecto) o 5 minutos, o el primero a 3, 5 o 7 goles. Jugando a goles no hay reloj y el último gol se festeja antes del resultado.
+- **Lugares de arranque por equipo:** cada equipo tiene dos lugares en su mitad; el otro equipo usa los mismos, espejados.
+- **Pausa:** Start o Esc. A o Start sigue; B vuelve al menú. Al seguir, el botón con el que saliste no dispara nada.
+- **Joystick desconectado:** el juego se pausa y avisa quién se desconectó. Si lo volvés a enchufar, o si alguien aprieta A o Start, sigue. Si sigue sin él, esa cápsula queda quieta.
+- **En el resultado:** A es revancha y B vuelve al menú, con los mismos jugadores unidos (tienen que marcar "listo" de nuevo).
+- **La escena del partido** ahora se llama `scenes/match.tscn`. Si se abre directo (F6 en el editor), sigue siendo la escena de prueba: los jugadores se arman solos según los joysticks y hay cápsulas quietas.
+- **La pantalla de título** del GDD (sección 12) queda para la Fase 7. Por ahora el juego arranca en el lobby.
+- **Personajes:** `data/characters/` tiene uno por personaje, por ahora solo con el nombre. Arriba de cada cápsula se ve "P1 · Tali".

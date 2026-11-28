@@ -100,12 +100,12 @@ Varias cápsulas en la misma cancha, peleando la pelota.
 
 **Tiene que andar:**
 
-- [ ] Pantalla de "apretá un botón para unirte", copiada y adaptada de `PlayerManager` de TalinortIA.
-- [ ] Como máximo un jugador con teclado; el resto, joystick. Eventos leídos por dispositivo.
-- [ ] Elegir equipo (izquierda o derecha) y personaje. Por ahora, cápsulas con el nombre arriba. Se pueden repetir.
-- [ ] Opciones del partido: duración (2, 3 o 5 minutos, o el primero a 3, 5 o 7 goles).
-- [ ] Partido entre 2 y 4 humanos. Con menos de 4, el equipo incompleto juega con uno menos (la IA de campo va después del MVP).
-- [ ] Desconectar un joystick a mitad del partido no rompe nada: el juego pausa y avisa.
+- [x] Pantalla de "apretá un botón para unirte", copiada y adaptada de `PlayerManager` de TalinortIA.
+- [x] Como máximo un jugador con teclado; el resto, joystick. Eventos leídos por dispositivo.
+- [x] Elegir equipo (izquierda o derecha) y personaje. Por ahora, cápsulas con el nombre arriba. Se pueden repetir.
+- [x] Opciones del partido: duración (2, 3 o 5 minutos, o el primero a 3, 5 o 7 goles).
+- [x] Partido entre 2 y 4 humanos. Con menos de 4, el equipo incompleto juega con uno menos (la IA de campo va después del MVP).
+- [x] Desconectar un joystick a mitad del partido no rompe nada: el juego pausa y avisa.
 
 **Cómo se prueba:** una partida real entre amigos, con 4 joysticks.
 
