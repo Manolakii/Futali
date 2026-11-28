@@ -27,9 +27,15 @@ static func predict_crossing(pos: Vector2, height: float, vel: Vector2, vertical
 
 
 ## Punto ideal: sobre la línea pelota → centro del arco, a `line_distance` de la línea de gol.
-## `side` es el lado del arco (-1 o 1). `max_z` limita cuánto se corre de costado.
-static func ideal_position(ball_pos: Vector2, goal_x: float, side: float, line_distance: float, max_z: float) -> Vector2:
-	var x: float = goal_x - side * line_distance
+## `side` es el lado del arco (-1 o 1). `max_z` limita cuánto se corre de costado
+## (no conviene que pase el palo). Si la pelota está cerca de la línea de fondo,
+## se pega a la línea para tapar el primer palo.
+static func ideal_position(ball_pos: Vector2, goal_x: float, side: float, line_distance: float, max_z: float, near_line_depth: float = 0.0) -> Vector2:
+	var depth: float = absf(goal_x - ball_pos.x)
+	var dist: float = line_distance
+	if near_line_depth > 0.0:
+		dist = line_distance * clampf(depth / near_line_depth, 0.25, 1.0)
+	var x: float = goal_x - side * dist
 	var to_goal: Vector2 = Vector2(goal_x, 0.0) - ball_pos
 	var z: float = 0.0
 	if absf(to_goal.x) > 0.01:
@@ -55,6 +61,22 @@ static func reaction_time(base: float, cross_extra: float, lob_extra: float, is_
 	if is_lob:
 		t += lob_extra
 	return t
+
+
+## Distancia del punto `p` al segmento a-b (por dónde pasó la pelota en un paso).
+static func distance_to_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab: Vector2 = b - a
+	var len_sq: float = ab.length_squared()
+	if len_sq < 1e-10:
+		return p.distance_to(a)
+	var t: float = clampf((p - a).dot(ab) / len_sq, 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+## Alcance de costado según la altura de la pelota: arriba, estirado, llega menos
+## (por eso el colocado al ángulo es un arma).
+static func reach_at_height(reach: float, ball_height: float, high_height: float, high_mult: float) -> float:
+	return reach * high_mult if ball_height > high_height else reach
 
 
 ## ¿Llega? Lo que se mueve en el tiempo que le queda + lo que estira el cuerpo.

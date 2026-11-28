@@ -21,6 +21,13 @@ extends Resource
 @export_range(0.0, 2.0, 0.05) var goal_margin: float
 ## Si se tira más lejos que esto, después queda en el piso.
 @export_range(0.0, 3.0, 0.05) var dive_down_distance: float
+## Si la pelota pasa más alta que esto, llega menos de costado (los ángulos).
+@export_range(0.3, 3.0, 0.05) var high_ball_height: float
+@export_range(0.2, 1.0, 0.05) var high_reach_mult: float
+## Con la pelota a menos de esto de la línea de fondo, se va pegando a la línea.
+@export_range(0.0, 10.0, 0.25) var near_line_depth: float
+## Cuánto puede pasarse del palo al ubicarse.
+@export_range(-1.0, 2.0, 0.05) var post_overstep: float
 @export_group("Después de atajar")
 @export_range(0.0, 1.0, 0.05) var parry_speed_mult: float
 @export_range(0.0, 20.0, 0.5) var rebound_speed_min: float

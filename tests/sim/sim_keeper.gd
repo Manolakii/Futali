@@ -1,0 +1,79 @@
+extends GutTest
+## Simulación (no es un test): patea 400 tiros variados al arquero y mide cuántos ataja.
+## Se corre aparte, en modo rápido:
+##   godot --headless --fixed-fps 60 -s res://addons/gut/gut_cmdln.gd -gdir=res://tests/sim -gprefix=sim_ -gexit
+
+const SCENE := preload("res://scenes/test_pitch.tscn")
+
+
+func _run_shots(count: int, label: String, tweak: Callable) -> void:
+	var scene: Node3D = SCENE.instantiate()
+	add_child_autofree(scene)
+	var field: FieldPlay = scene.get_node("FieldPlay")
+	var ball: Ball = scene.get_node("Ball")
+	await wait_physics_frames(2)
+	tweak.call()
+	for p: Player in field.players:
+		p.set_physics_process(false)
+		p.position = Vector3(-14.0, 0.0, 8.0)
+	field.players.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var keeper: Goalkeeper = field.keepers[1]
+	var results := {"gol": 0, "atajada": 0, "afuera": 0}
+	var by_kind := {}
+	for i in count:
+		var kind: String = ["rasante", "cargado", "colocado", "globo"][i % 4]
+		var dist: float = rng.randf_range(3.0, 16.0)
+		var ang: float = deg_to_rad(rng.randf_range(-75.0, 75.0))
+		var from := Vector2(15.0, 0.0) - Vector2.from_angle(ang) * dist
+		var aim_z: float = rng.randf_range(-2.2, 2.2)
+		var dir: Vector2 = (Vector2(15.0, aim_z) - from).normalized()
+		var speed: float = 22.0
+		var lift: float = 0.0
+		match kind:
+			"cargado": speed = rng.randf_range(27.0, 32.0)
+			"colocado": speed = 17.0; lift = 6.5
+			"globo": speed = 12.0; lift = 9.0
+		ball.reset_to_center()
+		keeper.reset_position()
+		# Conduce hacia el arco medio segundo antes de patear (el arquero se va acomodando).
+		var run_dir: Vector2 = (Vector2(15.0, 0.0) - from).normalized()
+		ball.state.position = from - run_dir * 3.5
+		ball.state.position.x = clampf(ball.state.position.x, -14.0, 14.5)
+		ball.state.position.y = clampf(ball.state.position.y, -8.5, 8.5)
+		for f in 30:
+			ball.state.velocity = run_dir * 7.0
+			await wait_physics_frames(1)
+		from = ball.state.position
+		dir = (Vector2(15.0, aim_z) - from).normalized()
+		var before: int = MatchState.rules.score[0]
+		ball.kick(dir * speed, lift, null)
+		var outcome := "afuera"
+		for f in 120:
+			await wait_physics_frames(1)
+			if MatchState.rules.score[0] > before:
+				outcome = "gol"
+				break
+			if ball.last_kicker == keeper:
+				outcome = "atajada"
+				break
+		results[outcome] += 1
+		if not by_kind.has(kind):
+			by_kind[kind] = {"gol": 0, "atajada": 0, "afuera": 0}
+		by_kind[kind][outcome] += 1
+		if MatchState.is_celebrating():
+			MatchState.rules._celebration_elapsed = 99.0
+			MatchState.skip_celebration()
+		MatchState.rules.time_left = 999.0
+	var on_target: int = results["gol"] + results["atajada"]
+	gut.p("%s → ataja %d%% de los que van al arco (%s)" % [label, roundi(100.0 * results["atajada"] / maxf(1, on_target)), str(results)])
+	for k: String in by_kind:
+		var r: Dictionary = by_kind[k]
+		gut.p("    %s: ataja %d%% %s" % [k, roundi(100.0 * r["atajada"] / maxf(1, r["gol"] + r["atajada"])), str(r)])
+	pass_test("sim")
+
+
+func test_current() -> void:
+	Balance.reload_all()
+	await _run_shots(400, "ACTUAL", func() -> void: pass)

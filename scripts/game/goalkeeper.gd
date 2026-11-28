@@ -116,7 +116,8 @@ func _update_positioning(delta: float, common: GoalkeeperCommon) -> void:
 		# La pelota está en la otra mitad: se relaja en el centro del arco.
 		target = Vector2(goal_x() - side * stats.line_distance, 0.0)
 	else:
-		target = GoalkeeperLogic.ideal_position(ball_pos, goal_x(), side, stats.line_distance, common.area_width * 0.5)
+		var max_z: float = Balance.field.goal_width * 0.5 + common.post_overstep
+		target = GoalkeeperLogic.ideal_position(ball_pos, goal_x(), side, stats.line_distance, max_z, common.near_line_depth)
 	# Sigue el punto ideal con un poquito de retraso, sin saltar con cada toque.
 	var follow: float = 1.0 - exp(-delta / maxf(0.01, common.follow_delay))
 	_smoothed_target = _smoothed_target.lerp(target, follow)
@@ -132,9 +133,14 @@ func _move_toward(target: Vector2, speed: float, delta: float) -> void:
 
 # --- Ver el tiro ---
 
+## Por dónde va a cruzar: su propia línea si la pelota está adelante, o la línea
+## de gol si ya pasó por al lado de él.
 func _shot_crossing(common: GoalkeeperCommon) -> GoalkeeperLogic.Crossing:
 	var bs := ball.state
-	var c := GoalkeeperLogic.predict_crossing(bs.position, bs.height, bs.velocity, bs.vertical_speed, position.x, Balance.ball.gravity)
+	var line_x: float = position.x
+	if (bs.position.x - position.x) * -side <= 0.0:
+		line_x = goal_x()
+	var c := GoalkeeperLogic.predict_crossing(bs.position, bs.height, bs.velocity, bs.vertical_speed, line_x, Balance.ball.gravity)
 	if not c.valid:
 		return c
 	var half_goal: float = Balance.field.goal_width * 0.5 + common.goal_margin
@@ -144,7 +150,7 @@ func _shot_crossing(common: GoalkeeperCommon) -> GoalkeeperLogic.Crossing:
 
 
 func _detect_shot(common: GoalkeeperCommon) -> void:
-	if ball.is_held() or ball.is_in_goal() or not _ball_in_front():
+	if ball.is_held() or ball.is_in_goal() or not _ball_in_field():
 		return
 	var c := _shot_crossing(common)
 	if not c.valid:
@@ -156,12 +162,12 @@ func _detect_shot(common: GoalkeeperCommon) -> void:
 
 
 func _shot_still_coming(common: GoalkeeperCommon) -> bool:
-	return _ball_in_front() and _shot_crossing(common).valid
+	return _ball_in_field() and _shot_crossing(common).valid
 
 
-func _ball_in_front() -> bool:
-	# Positivo = la pelota está del lado de la cancha respecto del arquero.
-	return (ball.state.position.x - position.x) * -side > -0.3
+## La pelota todavía no entró al arco (puede estar adelante o al costado del arquero).
+func _ball_in_field() -> bool:
+	return absf(ball.state.position.x) < Balance.field.length * 0.5
 
 
 # --- Tirarse ---
@@ -192,16 +198,14 @@ func _check_contact(common: GoalkeeperCommon) -> void:
 	if bs.height > stats.height_reach:
 		return
 	var me: Vector2 = ground_position()
-	var touched: bool = bs.position.distance_to(me) <= stats.body_radius + b.radius
+	# Por dónde pasó la pelota en este paso (para no perderse los tiros rápidos).
+	var path_dist: float = GoalkeeperLogic.distance_to_segment(me, _prev_ball_pos, bs.position)
+	var touched: bool = path_dist <= stats.body_radius + b.radius
 	if not touched and state == State.DIVING:
-		# ¿Cruzó la línea del arquero en este paso, al alcance de las manos?
-		var before: float = (_prev_ball_pos.x - me.x) * -side
-		var now: float = (bs.position.x - me.x) * -side
-		if before > 0.0 and now <= 0.3:
-			var t: float = clampf(before / maxf(0.0001, before - now), 0.0, 1.0)
-			var z_at_line: float = lerpf(_prev_ball_pos.y, bs.position.y, t)
-			touched = absf(z_at_line - me.y) <= stats.dive_reach + b.radius
-	if touched and _ball_in_front():
+		# Tirándose llega más lejos, pero menos si la pelota va alta (los ángulos).
+		var reach: float = GoalkeeperLogic.reach_at_height(stats.dive_reach, bs.height, common.high_ball_height, common.high_reach_mult)
+		touched = path_dist <= reach + b.radius
+	if touched and _ball_in_field():
 		_save(common)
 
 
