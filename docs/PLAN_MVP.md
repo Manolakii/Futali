@@ -96,6 +96,8 @@ Varias cápsulas en la misma cancha, peleando la pelota.
 
 ## Fase 4 — Co-op local (1 día)
 
+*La Fase 3 quedó aprobada el 2026-11-28.*
+
 **Tiene que andar:**
 
 - [ ] Pantalla de "apretá un botón para unirte", copiada y adaptada de `PlayerManager` de TalinortIA.
@@ -106,6 +108,23 @@ Varias cápsulas en la misma cancha, peleando la pelota.
 - [ ] Desconectar un joystick a mitad del partido no rompe nada: el juego pausa y avisa.
 
 **Cómo se prueba:** una partida real entre amigos, con 4 joysticks.
+
+---
+
+## Fase 4½ — El vicio (decidida el 2026-11-28)
+
+Las ideas de la sección 16 del GDD, **de a una y probando cada una** antes de sumar la siguiente.
+
+**Tiene que andar:**
+
+- [ ] Pase de primera: tocar de primera potencia el tiro y le complica la reacción al arquero.
+- [ ] Súper tiro con minijuego de timing (y el del arquero para tapar). Puede valer 2 goles.
+- [ ] Pegar a cualquiera; el equipo que recibe un golpe gana un objeto de TalinortIA. Primeros 3 objetos.
+- [ ] Amague para esquivar barridas.
+- [ ] Paredes que aturden al rival empujado contra ellas.
+- [ ] Todo exagerado: cámara lenta en el gol, gritos y textos del relator.
+
+**Pregunta para pasar de fase:** **¿es un vicio? ¿Piden "una más" sin que nadie lo proponga?**
 
 ---
 

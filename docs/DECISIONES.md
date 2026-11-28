@@ -201,3 +201,19 @@ Cómo se anota:
 - **Arquero:** cuerpo de 0,42 m de radio y 1,8 m de alto (antes 0,55 y 2,1). Alcance 1,0 m, reacción 0,14 s (sigue más rápida que la primera, de 0,19) y 5,2 m/s de costado.
 - **Comba del colocado:** sale abierto 14°, hacia el lado contrario al centro del arco, y se cierra justo hacia donde apuntaste (al segundo palo). El efecto dura mientras va por el aire; rodando se pierde rápido, y se corta al pegar en una pared o al tocarla alguien. Como el arquero calcula la línea recta, la comba lo engaña un poco: por eso es un arma.
 - **Simulación (400 tiros):** ataja el 62 % de los que van al arco. Rasantes 68 %, cargados 66 %, colocados 44 %, globos 76 %. Queda dentro de la meta del documento del arquero (55 a 65 %).
+
+## 2026-11-28 — Rumbo: que sea un vicio
+
+### Decidido
+
+- **El objetivo es un juego MUY divertido, que sea un vicio**, en el estilo de los fútbols arcade de contacto (tipo Super Mario Strikers). Pero es un juego **nuestro**: personajes, objetos, humor y lore de TalinortIA, sin copiar personajes, objetos ni nombres de otro juego.
+- **Se suman las 6 ideas del género** (detalle en `GDD.md`, sección 16):
+  1. súper tiro con minijuego de timing, que puede valer 2 goles;
+  2. pegar a cualquiera, y el que recibe un golpe gana un objeto;
+  3. pase de primera que potencia el tiro;
+  4. botón de amague;
+  5. paredes que aturden;
+  6. todo exagerado (cámara lenta en los goles, gritos, relator).
+- **Orden:** primero la Fase 4 (co-op local). Después, una fase nueva, **"Fase 4½ — El vicio"**, antes de los arqueros con personalidad. Las ideas se suman de a una, probando cada una.
+- **La Fase 3 queda aprobada** jugando (con el arquero más chico y el arco más grande).
+- Lo que estas ideas cambien de reglas marcadas como [decidido] (por ejemplo, "chocar al que la lleva no se la saca") se decide en la Fase 4½, idea por idea.

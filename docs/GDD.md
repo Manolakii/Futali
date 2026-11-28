@@ -174,6 +174,17 @@ Todos decididos como parte del juego; el MVP arranca **solo con Partido rápido*
 - Datos separados del código, autoloads (`Events`, `MatchState`, `PlayerManager`, `Balance`, `GameSettings`), tests de lógica con GUT [decidido].
 - Proyecto, carpeta y repositorio aparte de TalinortIA; lo que se reusa se copia, nunca se enlaza [decidido].
 
+## 16. El vicio [decidido 2026-11-28 como rumbo; los detalles en propuesta]
+
+Lo que hace adictivo a un fútbol arcade de contacto, hecho a nuestra manera:
+
+1. **Súper tiro:** cargás a fondo y aparece un minijuego de timing (frenar una barra en el punto justo). Si lo clavás, sale un tiro especial que puede valer 2 goles. El arquero tiene su propio minijuego para tapar.
+2. **Pegar es parte del juego:** se puede voltear a cualquiera, tenga o no la pelota. Si a tu equipo le pegan, recibe un **objeto** del mundo TalinortIA (por ejemplo: esporas de Champaka que marean, chatarra de Pipo que hace tropezar, una lata que rebota). Ayuda solo al que va perdiendo.
+3. **Pase de primera:** si tocás de primera al recibir, el tiro sale más fuerte y el arquero reacciona peor.
+4. **Amague:** un botón para esquivar una barrida si lo hacés justo a tiempo.
+5. **Paredes que aturden:** si empujás a un rival contra la pared del patio del Salón Beláustegui, queda aturdido un momento.
+6. **Todo exagerado:** goles con cámara lenta, gritos, el relator bobo y la hinchada alienígena.
+
 ## 15. Fuera del MVP
 
 Torneo, Modo loco, Penales, progresión, canchas extra, jugadores de campo IA para rellenar, repetición de goles y relator. Todo esto ya está pensado, pero va después de que patear sea divertido.
