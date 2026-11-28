@@ -44,6 +44,11 @@ func _input(event: InputEvent) -> void:
 		_refresh()
 		return
 
+	if _is_toggle_ai(event) and entry != null:
+		PlayerManager.fill_with_ai = not PlayerManager.fill_with_ai
+		_refresh()
+		return
+
 	if _is_confirm(event):
 		if entry == null:
 			lobby.join(device)
@@ -127,6 +132,15 @@ func _is_confirm(event: InputEvent) -> bool:
 	return false
 
 
+## Y / K: prender o apagar la IA en los lugares vacíos.
+func _is_toggle_ai(event: InputEvent) -> bool:
+	if event is InputEventJoypadButton:
+		return (event as InputEventJoypadButton).button_index == JOY_BUTTON_Y
+	if event is InputEventKey:
+		return (event as InputEventKey).physical_keycode == KEY_K
+	return false
+
+
 func _is_back(event: InputEvent) -> bool:
 	if event is InputEventJoypadButton:
 		return (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
@@ -162,13 +176,13 @@ func _refresh() -> void:
 		style.border_color = PlayerManager.color_for(i)
 		style.bg_color = PlayerManager.team_color(e.team).darkened(0.65)
 
+	var ai_line: String = "\nY (o K): IA en los lugares vacíos: %s" % ("SÍ" if PlayerManager.fill_with_ai else "NO")
 	if lobby.entries.is_empty():
 		_footer.text = "Cada uno se une con su joystick. Teclado: uno solo, sin mouse."
 	elif lobby.can_start():
-		var solo: String = "  (práctica contra el arquero)" if lobby.entries.size() == 1 else ""
-		_footer.text = "¡Todos listos!%s\n◀  %s  ▶\nA para arrancar" % [solo, PlayerManager.current_option()["label"]]
+		_footer.text = "¡Todos listos!\n◀  %s  ▶\nA para arrancar%s" % [PlayerManager.current_option()["label"], ai_line]
 	else:
-		_footer.text = "Izquierda / derecha: equipo   ·   Arriba / abajo: personaje   ·   A: listo"
+		_footer.text = "Izquierda / derecha: equipo   ·   Arriba / abajo: personaje   ·   A: listo%s" % ai_line
 
 
 func _build() -> void:

@@ -11,9 +11,11 @@ func before_each() -> void:
 	PlayerManager.lobby = LobbyLogic.new()
 	PlayerManager.lobby.character_count = Balance.characters.size()
 	PlayerManager.match_option = PlayerManager.DEFAULT_MATCH_OPTION
+	PlayerManager.fill_with_ai = false
 
 
 func after_each() -> void:
+	PlayerManager.fill_with_ai = true
 	PlayerManager.roster_active = false
 	PlayerManager.lobby = LobbyLogic.new()
 	get_tree().paused = false
@@ -167,3 +169,23 @@ func test_pause_with_start() -> void:
 	_key(KEY_ESCAPE)
 	await wait_frames(2)
 	assert_false(flow.is_paused())
+
+
+func test_ai_fills_empty_slots() -> void:
+	PlayerManager.fill_with_ai = true
+	var scene := await _start_roster_match()
+	var field: FieldPlay = scene.get_node("FieldPlay")
+	assert_eq(field.players.size(), 4, "3 humanos + 1 IA")
+	var ai: Array = field.players.filter(func(p: Player) -> bool: return p.is_ai())
+	assert_eq(ai.size(), 1)
+	assert_eq((ai[0] as Player).team, 1, "completa el equipo que tenía uno solo")
+
+
+func test_lobby_y_toggles_ai() -> void:
+	await _make_lobby()
+	_joy(0, JOY_BUTTON_A)
+	var before: bool = PlayerManager.fill_with_ai
+	_joy(0, JOY_BUTTON_Y)
+	assert_ne(PlayerManager.fill_with_ai, before, "Y la cambia")
+	_joy(0, JOY_BUTTON_Y)
+	assert_eq(PlayerManager.fill_with_ai, before, "otra Y la vuelve")

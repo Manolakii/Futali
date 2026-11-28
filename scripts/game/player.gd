@@ -23,6 +23,20 @@ const MESH_HEIGHT := 1.8
 @export var is_dummy: bool = false
 ## Índice del personaje en Balance.characters (por ahora solo cambia el nombre).
 @export var character: int = 0
+## Lo maneja la IA (null = un humano o una cápsula quieta).
+var brain: AiBrain = null
+
+
+func is_ai() -> bool:
+	return brain != null
+
+
+## Lo maneja la IA: lee botones virtuales en vez de un dispositivo.
+func make_ai() -> void:
+	brain = AiBrain.new(self)
+	input.virtual = true
+	input.use_keyboard = false
+	input.joy_device = -1
 
 var field_play: FieldPlay
 var input := PlayerInput.new()
@@ -178,6 +192,8 @@ func start_push_cooldown() -> void:
 
 func _physics_process(delta: float) -> void:
 	var s: PlayerBaseStats = Balance.player_base
+	if brain != null:
+		brain.update(delta)
 	input.poll(s.stick_deadzone)
 	_tick_timers(delta)
 	match state:
@@ -438,7 +454,7 @@ func _update_visuals(s: PlayerBaseStats) -> void:
 	var squash: float = 1.0 + charge_ratio() * 0.12
 	_body.scale = Vector3(squash, 1.0, squash)
 	_nose.position = Vector3(facing.x, 0.0, facing.y) * MESH_RADIUS + Vector3.UP * MESH_HEIGHT * 0.7
-	var base_color: Color = PlayerManager.color_for(player_index)
+	var base_color: Color = _color()
 	if is_overcharged():
 		var blink: bool = int(Time.get_ticks_msec() / 70) % 2 == 0
 		_body_material.albedo_color = Color.WHITE if blink else base_color
@@ -448,8 +464,13 @@ func _update_visuals(s: PlayerBaseStats) -> void:
 		_body_material.albedo_color = base_color.lerp(Color.WHITE, charge_ratio() * 0.35)
 
 
+## Color de la cápsula y el aro: el del jugador, o gris si es IA.
+func _color() -> Color:
+	return PlayerManager.AI_COLOR if is_ai() else PlayerManager.color_for(player_index)
+
+
 func _build_visuals() -> void:
-	var color: Color = PlayerManager.color_for(player_index)
+	var color: Color = _color()
 	_visual_root = Node3D.new()
 	add_child(_visual_root)
 

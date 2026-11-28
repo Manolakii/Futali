@@ -20,8 +20,9 @@ var kickoff_team: int = -1
 var kickoff_pending: bool = false
 ## Quién lleva la pelota (null = está suelta).
 var controller: Player = null
-## Las cápsulas quietas rellenan los lugares sin humano.
-var dummies_enabled: bool = true
+## Con qué se rellenan los lugares sin humano en la escena de prueba.
+enum FillMode { AI, DUMMIES, NONE }
+var fill_mode: FillMode = FillMode.AI
 
 ## El que barrió y se lleva la pelota puesta (null = nadie).
 var tackle_carrier: Player = null
@@ -89,9 +90,14 @@ func human_count() -> int:
 	return players.filter(func(p: Player) -> bool: return not p.is_dummy).size()
 
 
-func toggle_dummies() -> void:
-	dummies_enabled = not dummies_enabled
+## Escena de prueba: rota el relleno entre IA, cápsulas quietas y nada.
+func cycle_fill_mode() -> void:
+	fill_mode = (fill_mode + 1) % 3 as FillMode
 	spawn_players()
+
+
+func fill_mode_name() -> String:
+	return ["IA", "cápsulas quietas", "nada"][fill_mode]
 
 
 ## Arma los jugadores: desde el lobby si se armó ahí; si no (escena de prueba),
@@ -105,27 +111,39 @@ func spawn_players() -> void:
 	tackle_carrier = null
 
 	if PlayerManager.roster_active:
+		var used: Array[int] = []
 		for e: LobbyLogic.Entry in PlayerManager.roster():
 			var device_kb: bool = e.device == LobbyLogic.KEYBOARD
 			_add_player(e.player_index, e.team, e.character, false, device_kb, -1 if device_kb else e.device)
+			used.append(e.player_index)
+		if PlayerManager.fill_with_ai:
+			# Cada equipo se completa hasta 2 con IA.
+			for team in 2:
+				while players.filter(func(p: Player) -> bool: return p.team == team).size() < MAX_PLAYERS / 2:
+					var index: int = 0
+					while used.has(index):
+						index += 1
+					used.append(index)
+					_add_player(index, team, randi() % maxi(1, Balance.characters.size()), false, false, -1, true)
 	else:
 		var joys: Array[int] = []
 		joys.assign(Input.get_connected_joypads())
 		var slots := DeviceSlots.build(joys, MAX_PLAYERS)
 		for i in MAX_PLAYERS:
 			var human: bool = i < slots.size()
-			if not human and not dummies_enabled:
+			if not human and fill_mode == FillMode.NONE:
 				continue
 			var kb: bool = human and slots[i].use_keyboard
 			var joy: int = slots[i].joy_device if human else -1
-			_add_player(i, i % 2, 0, not human, kb, joy)
+			var ai: bool = not human and fill_mode == FillMode.AI
+			_add_player(i, i % 2, 0, not human and not ai, kb, joy, ai)
 
 	# Cada uno a su lugar de arranque.
 	for p: Player in players:
 		p.reset_to(spawn_for(p))
 
 
-func _add_player(index: int, team: int, character: int, dummy: bool, keyboard: bool, joy: int) -> void:
+func _add_player(index: int, team: int, character: int, dummy: bool, keyboard: bool, joy: int, ai: bool = false) -> void:
 	var p := Player.new()
 	p.name = "P%d" % (index + 1)
 	p.player_index = index
@@ -136,6 +154,8 @@ func _add_player(index: int, team: int, character: int, dummy: bool, keyboard: b
 	p.is_dummy = dummy
 	p.input.use_keyboard = keyboard
 	p.input.joy_device = joy
+	if ai:
+		p.make_ai()
 	add_child(p)
 	players.append(p)
 

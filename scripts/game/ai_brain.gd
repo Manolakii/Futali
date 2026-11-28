@@ -1,0 +1,196 @@
+class_name AiBrain
+extends RefCounted
+## El "cerebro" de un jugador de campo IA. No hace trampa: mueve el stick y
+## aprieta botones (virtuales), igual que un humano, así juega con las mismas reglas.
+## Las cuentas están en AiLogic (código puro).
+
+var player: Player
+
+var _think_left: float = 0.0
+var _rng := RandomNumberGenerator.new()
+var _move: Vector2 = Vector2.ZERO
+var _sprint: bool = false
+## Botones que aprieta este cuadro y cuántos cuadros los mantiene.
+var _hold: Dictionary[StringName, float] = {}
+var _has_ball_time: float = 0.0
+var _kickoff_wait: float = 0.0
+
+
+func _init(p: Player) -> void:
+	player = p
+	_rng.randomize()
+	_think_left = _rng.randf_range(0.0, 0.2)
+
+
+## Se llama antes de que el jugador lea sus controles.
+func update(delta: float) -> void:
+	var inp: PlayerInput = player.input
+	# Suelta los botones que ya cumplieron su tiempo.
+	for action: StringName in _hold.keys():
+		_hold[action] -= delta
+		if _hold[action] <= 0.0:
+			_hold.erase(action)
+	_has_ball_time = _has_ball_time + delta if _has_ball() else 0.0
+
+	_think_left -= delta
+	if _think_left <= 0.0:
+		_think_left = Balance.ai.think_interval
+		_decide(delta)
+
+	inp.move = _move
+	inp.sprint = _sprint
+	for action: StringName in PlayerInput.KEYBOARD_BUTTONS:
+		inp.set_virtual(action, _hold.has(action))
+
+
+func _has_ball() -> bool:
+	return player.field_play != null and player.field_play.controller == player
+
+
+## Aprieta un botón un instante (o lo mantiene `seconds`) apuntando hacia `aim`.
+func _press(action: StringName, aim: Vector2, seconds: float = 0.02) -> void:
+	_hold[action] = seconds
+	if aim != Vector2.ZERO:
+		_move = aim.normalized()
+
+
+func _decide(_delta: float) -> void:
+	var fp: FieldPlay = player.field_play
+	var ball: Ball = player.ball
+	if fp == null or ball == null or player.state != Player.State.NORMAL:
+		_move = Vector2.ZERO
+		_sprint = false
+		return
+	if not _hold.is_empty():
+		return # Está en medio de una patada (por ejemplo, cargando).
+
+	var s: AiSettings = Balance.ai
+	var f: FieldSettings = Balance.field
+	var hl: float = f.length * 0.5
+	var me: Vector2 = player.ground_position()
+	var ball_pos: Vector2 = ball.state.position
+	var attack: float = player.attack_side()
+	var goal_x: float = attack * hl
+	var own_goal := Vector2(-goal_x, 0.0)
+	var mates: Array[Player] = []
+	var rivals: Array[Player] = []
+	for p: Player in fp.players:
+		if p.team == player.team:
+			mates.append(p)
+		else:
+			rivals.append(p)
+	var rival_pos: Array[Vector2] = []
+	for r: Player in rivals:
+		rival_pos.append(r.ground_position())
+
+	# --- Saque del medio ---
+	if fp.is_taking_kickoff(player):
+		_kickoff(me, ball_pos, mates, attack, s)
+		return
+	_kickoff_wait = 0.0
+
+	# --- Con la pelota ---
+	if _has_ball():
+		_with_ball(me, ball_pos, mates, rival_pos, goal_x, attack, s, f)
+		return
+
+	# --- Sin la pelota ---
+	if ball.is_held():
+		_go_to(AiLogic.cover_spot(ball_pos, own_goal, 0.5), s)
+		return
+	var carrier: Player = fp.controller
+	var mate_pos: Array[Vector2] = []
+	for m: Player in mates:
+		mate_pos.append(m.ground_position())
+	var i_chase: bool = mates[AiLogic.chaser_index(mate_pos, ball_pos)] == player
+
+	if carrier != null and carrier.team == player.team:
+		# Un compañero la tiene: me ofrezco adelante y del otro lado.
+		_go_to(AiLogic.support_spot(carrier.ground_position(), attack, s.support_ahead, s.support_side, hl, f.width * 0.5), s)
+	elif i_chase:
+		var target: Vector2 = AiLogic.intercept_point(ball_pos, ball.state.velocity, me, Balance.player_base.run_speed)
+		if carrier != null and me.distance_to(carrier.ground_position()) < s.tackle_range and _rng.randf() < s.tackle_chance:
+			_press(PlayerInput.TACKLE, carrier.ground_position() - me)
+			return
+		_go_to(target, s)
+	else:
+		# El otro cubre entre la pelota y el arco.
+		var fraction: float = 0.45 if carrier != null else 0.6
+		_go_to(AiLogic.cover_spot(ball_pos, own_goal, fraction), s)
+
+
+func _with_ball(me: Vector2, ball_pos: Vector2, mates: Array[Player], rival_pos: Array[Vector2], goal_x: float, attack: float, s: AiSettings, f: FieldSettings) -> void:
+	var dist_goal: float = me.distance_to(Vector2(goal_x, 0.0))
+	# Patear si está cerca del arco.
+	if dist_goal < s.shoot_range and me.x * attack > 0.0:
+		var keeper_z: float = 0.0
+		for k: Goalkeeper in player.field_play.keepers:
+			if k.team != player.team:
+				keeper_z = k.position.z
+		var target := AiLogic.shot_target(goal_x, keeper_z, f.goal_width * 0.5, 0.6)
+		var aim: Vector2 = (target - ball_pos).normalized().rotated(deg_to_rad(_rng.randf_range(-s.aim_error_deg, s.aim_error_deg)))
+		var roll: float = _rng.randf()
+		if roll < s.placed_chance:
+			_press(PlayerInput.PLACE_MOD, aim, 0.1)
+			_press(PlayerInput.SHOT, aim, 0.03)
+		elif roll < s.placed_chance + s.charge_chance:
+			_press(PlayerInput.SHOT, aim, s.charge_time)
+		else:
+			_press(PlayerInput.SHOT, aim, 0.03)
+		return
+	# Pasarla si un compañero está más adelantado y libre.
+	if _has_ball_time > s.pass_hold_time:
+		for m: Player in mates:
+			if m == player:
+				continue
+			var advance: float = (m.position.x - me.x) * attack
+			if advance >= s.pass_min_advance and AiLogic.lane_open(ball_pos, m.ground_position(), rival_pos, s.pass_lane_width):
+				_press(PlayerInput.PASS, m.ground_position() - ball_pos)
+				return
+	# Si no, encarar: hacia el arco, esquivando un poco al rival más cercano.
+	var dir: Vector2 = (Vector2(goal_x, me.y * 0.4) - me).normalized()
+	var nearest: Vector2 = Vector2.INF
+	for r: Vector2 in rival_pos:
+		if r.distance_to(me) < nearest.distance_to(me):
+			nearest = r
+	if nearest != Vector2.INF and nearest.distance_to(me) < 3.0 and (nearest - me).dot(dir) > 0.0:
+		var away: Vector2 = Vector2(-dir.y, dir.x)
+		if away.dot(me - nearest) < 0.0:
+			away = -away
+		dir = (dir + away * 0.8).normalized()
+	_move = dir
+	_sprint = player.stamina_ratio() > 0.4
+
+
+func _kickoff(me: Vector2, ball_pos: Vector2, mates: Array[Player], attack: float, s: AiSettings) -> void:
+	# El que está más cerca de la pelota saca; el otro espera atrás.
+	var mate_pos: Array[Vector2] = []
+	for m: Player in mates:
+		mate_pos.append(m.ground_position())
+	if mates[AiLogic.chaser_index(mate_pos, ball_pos)] != player:
+		_go_to(Vector2(-attack * 4.0, -me.y), s)
+		return
+	if me.distance_to(ball_pos) > Balance.player_base.kick_reach * 0.95:
+		# Se acerca de atrás de la pelota (sin ir más cerca de lo necesario).
+		_move = (ball_pos - me).normalized() * 0.5
+		_sprint = false
+		return
+	_move = Vector2.ZERO
+	_kickoff_wait += Balance.ai.think_interval
+	if _kickoff_wait < s.kickoff_delay:
+		return
+	var target: Vector2 = Vector2(-attack * 5.0, 3.0)
+	for m: Player in mates:
+		if m != player:
+			target = m.ground_position()
+	_press(PlayerInput.PASS, target - ball_pos)
+
+
+func _go_to(target: Vector2, s: AiSettings) -> void:
+	var to: Vector2 = target - player.ground_position()
+	if to.length() < 0.4:
+		_move = Vector2.ZERO
+		_sprint = false
+		return
+	_move = to.normalized() * clampf(to.length() / 1.5, 0.3, 1.0)
+	_sprint = to.length() > s.sprint_distance and player.stamina_ratio() > 0.3

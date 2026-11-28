@@ -12,6 +12,8 @@ func _run_shots(count: int, label: String, tweak: Callable) -> void:
 	var field: FieldPlay = scene.get_node("FieldPlay")
 	var ball: Ball = scene.get_node("Ball")
 	await wait_physics_frames(2)
+	field.fill_mode = FieldPlay.FillMode.DUMMIES
+	field.spawn_players()
 	tweak.call()
 	for p: Player in field.players:
 		p.set_physics_process(false)

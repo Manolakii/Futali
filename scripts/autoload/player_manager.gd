@@ -16,6 +16,8 @@ const TEAM_COLORS: Array[Color] = [
 	Color(0.92, 0.47, 0.12),
 ]
 const TEAM_NAMES: Array[String] = ["Equipo Champaka", "Equipo Pipo"]
+## Color de los jugadores IA (cápsula y aro).
+const AI_COLOR := Color(0.78, 0.78, 0.82)
 ## Opciones de duración (GDD, sección 4). seconds = 0 cuando se juega a goles.
 const MATCH_OPTIONS: Array[Dictionary] = [
 	{"label": "2 minutos", "seconds": 120.0, "goals": 0},
@@ -32,6 +34,8 @@ var lobby := LobbyLogic.new()
 ## los jugadores se arman solos según los joysticks conectados.
 var roster_active: bool = false
 var match_option: int = DEFAULT_MATCH_OPTION
+## Los lugares vacíos (hasta 2 por equipo) los ocupa la IA.
+var fill_with_ai: bool = true
 
 
 func _ready() -> void:

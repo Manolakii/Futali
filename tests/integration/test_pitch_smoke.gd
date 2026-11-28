@@ -17,6 +17,8 @@ func before_each() -> void:
 	field = scene.get_node("FieldPlay")
 	ball = scene.get_node("Ball")
 	await wait_physics_frames(2)
+	field.fill_mode = FieldPlay.FillMode.DUMMIES
+	field.spawn_players()
 	# Sin candado de saque ni arqueros: acá se prueban otras cosas.
 	field.kickoff_lock_left = 0.0
 	field.kickoff_pending = false

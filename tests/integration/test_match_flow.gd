@@ -18,6 +18,8 @@ func before_each() -> void:
 	flow = scene.get_node("MatchFlow")
 	ball = scene.get_node("Ball")
 	await wait_physics_frames(2)
+	field.fill_mode = FieldPlay.FillMode.DUMMIES
+	field.spawn_players()
 	# Que los jugadores no molesten.
 	for i in field.players.size():
 		field.players[i].position = Vector3(-6.0 + i * 3.0, 0.0, 8.0)

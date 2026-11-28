@@ -38,11 +38,24 @@ var sprint: bool = false
 ## true si lo último que se usó fue el teclado (la ayuda al apuntar es más fuerte).
 var last_used_keyboard: bool = false
 
+## Si es true, no lee dispositivos: el stick y los botones los pone la IA.
+var virtual: bool = false
+var _virtual_held: Dictionary[StringName, bool] = {}
 var _held: Dictionary[StringName, bool] = {}
 var _was_held: Dictionary[StringName, bool] = {}
 
 
+## Para la IA: aprieta o suelta un botón virtual.
+func set_virtual(action: StringName, held: bool) -> void:
+	_virtual_held[action] = held
+
+
 func poll(deadzone: float) -> void:
+	if virtual:
+		for action: StringName in KEYBOARD_BUTTONS:
+			_was_held[action] = _held.get(action, false)
+			_held[action] = _virtual_held.get(action, false)
+		return
 	var kb_move := Vector2.ZERO
 	if use_keyboard:
 		kb_move.x = _key(KEY_D) - _key(KEY_A)

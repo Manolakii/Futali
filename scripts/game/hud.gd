@@ -33,10 +33,12 @@ var _save_left: float = 0.0
 var _result_panel: PanelContainer
 var _result_label: Label
 var _info: Label
+var _fill_label: Label
 var _pause_panel: PanelContainer
 var _pause_label: Label
-## Por jugador: [etiqueta, barra de stamina, barra de carga].
-var _tags: Dictionary[Player, Array] = {}
+## Por jugador (id del nodo): [jugador, etiqueta, barra de stamina, barra de carga].
+## Se guarda por id y no por jugador, porque al rearmar los jugadores los viejos se borran.
+var _tags: Dictionary[int, Array] = {}
 
 
 func _ready() -> void:
@@ -67,11 +69,14 @@ func _process(delta: float) -> void:
 	if field_play == null or camera == null:
 		return
 	_sync_tags()
-	for p: Player in _tags:
-		var parts: Array = _tags[p]
-		var label := parts[0] as Label
-		var stamina_bar := parts[1] as ProgressBar
-		var charge_bar := parts[2] as ProgressBar
+	if not PlayerManager.roster_active:
+		_fill_label.text = "Lugares vacíos: %s (F2)" % field_play.fill_mode_name()
+	for id: int in _tags:
+		var parts: Array = _tags[id]
+		var p := parts[0] as Player
+		var label := parts[1] as Label
+		var stamina_bar := parts[2] as ProgressBar
+		var charge_bar := parts[3] as ProgressBar
 		var head: Vector3 = p.global_position + Vector3.UP * (Balance.player_base.body_height + 0.5)
 		var screen: Vector2 = camera.unproject_position(head)
 		label.position = screen + Vector2(-label.size.x * 0.5, -48.0)
@@ -178,27 +183,35 @@ func _on_keeper_saved(outcome: int, _position: Vector3) -> void:
 
 ## Crea o borra las etiquetas cuando cambian los jugadores.
 func _sync_tags() -> void:
-	for p: Player in _tags.keys():
-		if not is_instance_valid(p) or not field_play.players.has(p):
-			for node: Node in _tags[p]:
-				node.queue_free()
-			_tags.erase(p)
+	var alive: Array[int] = []
 	for p: Player in field_play.players:
-		if _tags.has(p):
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			alive.append(p.get_instance_id())
+	for id: int in _tags.keys():
+		if not alive.has(id):
+			for i in range(1, 4):
+				(_tags[id][i] as Node).queue_free()
+			_tags.erase(id)
+	for p: Player in field_play.players:
+		var id: int = p.get_instance_id()
+		if _tags.has(id):
 			continue
 		var label := Label.new()
 		var device: String = "quieta"
-		if not p.is_dummy:
+		if p.is_ai():
+			device = "IA"
+		elif not p.is_dummy:
 			device = "teclado" if p.input.use_keyboard else "joystick %d" % (p.input.joy_device + 1)
-		var who: String = PlayerManager.character_name(p.character) if PlayerManager.roster_active else device
+		var who: String = device
+		if PlayerManager.roster_active:
+			who = PlayerManager.character_name(p.character) + (" (IA)" if p.is_ai() else "")
 		label.text = "P%d · %s" % [p.player_index + 1, who]
 		label.add_theme_font_size_override("font_size", 15)
-		label.add_theme_color_override("font_color", PlayerManager.color_for(p.player_index))
+		label.add_theme_color_override("font_color", PlayerManager.AI_COLOR if p.is_ai() else PlayerManager.color_for(p.player_index))
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
 		label.add_theme_constant_override("outline_size", 5)
 		add_child(label)
-		_tags[p] = [label, _make_bar(Color(0.3, 0.9, 0.4)), _make_bar(Color(1.0, 0.8, 0.2))]
-
+		_tags[id] = [p, label, _make_bar(Color(0.3, 0.9, 0.4)), _make_bar(Color(1.0, 0.8, 0.2))]
 
 func _big_label(font_size: int) -> Label:
 	var label := Label.new()
@@ -281,6 +294,11 @@ func _build() -> void:
 	_pause_panel.visible = false
 	add_child(_pause_panel)
 
+	_fill_label = Label.new()
+	_fill_label.position = Vector2(16.0, 36.0)
+	_fill_label.add_theme_font_size_override("font_size", 16)
+	add_child(_fill_label)
+
 	_info = Label.new()
 	_info.position = Vector2(16.0, 12.0)
 	_info.add_theme_font_size_override("font_size", 16)
@@ -293,7 +311,7 @@ func _build() -> void:
 	help.text = "\n".join([
 		"Moverse: WASD / stick izq.   Sprint: Shift / RT   ·   Barrida: L / B   ·   Empujón (sin pelota): J / A",
 		"Pase: J / A   ·   Tiro: Espacio / X (mantené para cargar)   ·   Colocado: I + Espacio / R1 + X   ·   Globo: K / Y",
-		"Start / Esc: pausa   ·   F1 / Back: panel de números   ·   R: pelota al medio   ·   F2: cápsulas quietas",
+		"Start / Esc: pausa   ·   F1 / Back: panel de números   ·   R: pelota al medio   ·   F2: lugares vacíos (IA / quietas / nada)",
 	])
 	add_child(help)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)

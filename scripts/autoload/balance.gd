@@ -9,6 +9,7 @@ const FEEL_PATH := "res://data/feel.tres"
 const MATCH_PATH := "res://data/match.tres"
 const GOALKEEPER_PATH := "res://data/goalkeepers/basic.tres"
 const GOALKEEPER_COMMON_PATH := "res://data/goalkeeper_common.tres"
+const AI_PATH := "res://data/ai.tres"
 ## Orden de los personajes en el lobby.
 const CHARACTER_PATHS: Array[String] = [
 	"res://data/characters/tali.tres",
@@ -26,6 +27,7 @@ var match_settings: MatchSettings
 var goalkeeper: GoalkeeperStats
 var goalkeeper_common: GoalkeeperCommon
 var characters: Array[CharacterStats] = []
+var ai: AiSettings
 
 
 func _init() -> void:
@@ -41,6 +43,7 @@ func reload_all() -> void:
 	match_settings = _load(MATCH_PATH) as MatchSettings
 	goalkeeper = _load(GOALKEEPER_PATH) as GoalkeeperStats
 	goalkeeper_common = _load(GOALKEEPER_COMMON_PATH) as GoalkeeperCommon
+	ai = _load(AI_PATH) as AiSettings
 	characters.clear()
 	for path: String in CHARACTER_PATHS:
 		characters.append(_load(path) as CharacterStats)
@@ -51,6 +54,7 @@ func save_all() -> Error:
 	var pairs: Array = [
 		[ball, BALL_PATH], [field, FIELD_PATH], [player_base, PLAYER_BASE_PATH], [feel, FEEL_PATH],
 		[match_settings, MATCH_PATH], [goalkeeper, GOALKEEPER_PATH], [goalkeeper_common, GOALKEEPER_COMMON_PATH],
+		[ai, AI_PATH],
 	]
 	for pair: Array in pairs:
 		var err: Error = ResourceSaver.save(pair[0] as Resource, pair[1] as String)
