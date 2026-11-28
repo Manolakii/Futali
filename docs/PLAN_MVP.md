@@ -40,16 +40,16 @@ Una cancha gris, una pelota y una cápsula. Lo más importante de todo el proyec
 
 **Tiene que andar:**
 
-- [ ] Cancha cerrada de 30 × 18 m, con paredes y esquinas redondeadas, techo invisible y dos arcos.
-- [ ] Pelota arcade con código propio: altura aparte, fricción, rebote en paredes y piso, tope de velocidad.
-- [ ] Una cápsula que se maneja con joystick o teclado: correr, sprint con stamina, frenar firme.
-- [ ] Conducción: la pelota va un poquito adelante con un imán suave.
-- [ ] Pase, tiro, tiro cargado (con el "se pasa de carga y sale torcido") y globo.
-- [ ] Ayuda suave al apuntar.
-- [ ] Feel básico: hitstop corto y sacudida de cámara en el tiro cargado, estela en la pelota rápida y partículas al rebotar en la pared.
-- [ ] Cámara 3/4 fija, viendo toda la cancha.
-- [ ] Un panel de debug para cambiar los números en vivo (velocidad, fricción, rebote, potencia).
-- [ ] Un gol se detecta y la pelota vuelve al medio, aunque todavía no haya marcador.
+- [x] Cancha cerrada de 30 × 18 m, con paredes y esquinas redondeadas, techo invisible y dos arcos.
+- [x] Pelota arcade con código propio: altura aparte, fricción, rebote en paredes y piso, tope de velocidad.
+- [x] Una cápsula que se maneja con joystick o teclado: correr, sprint con stamina, frenar firme.
+- [x] Conducción: la pelota va un poquito adelante con un imán suave.
+- [x] Pase, tiro, tiro cargado (con el "se pasa de carga y sale torcido") y globo.
+- [x] Ayuda suave al apuntar.
+- [x] Feel básico: hitstop corto y sacudida de cámara en el tiro cargado, estela en la pelota rápida y partículas al rebotar en la pared.
+- [x] Cámara 3/4 fija, viendo toda la cancha.
+- [x] Un panel de debug para cambiar los números en vivo (velocidad, fricción, rebote, potencia).
+- [x] Un gol se detecta y la pelota vuelve al medio, aunque todavía no haya marcador.
 
 **No entra:** arqueros, varios jugadores, menús.
 

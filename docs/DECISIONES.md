@@ -62,3 +62,22 @@ Cómo se anota:
 - **Nombre interno del proyecto:** "Futbol TalinortIA", hasta que se decida el nombre del juego.
 - **Resolución base 1920×1080.**
 - **`CREDITS.md`** tiene una sección aparte para herramientas de desarrollo (GUT, licencia MIT), que no van dentro del juego, así no se confunden con los assets CC0.
+
+## 2026-11-28 — Fase 1, prototipo de la pelota (Claude Code)
+
+### Asumido (todo se cambia en vivo con el panel de debug, F1)
+
+- **Pelota:** radio 0,22 m (el doble de una real, para que se lea desde la cámara alta), gravedad 15 m/s² (más "pesada" que la real, para que los globos no floten), tope de velocidad 36 m/s (el cañonazo de Croco). Rueda frenando 3 m/s² + 15 %/s; rebota en las paredes con 75 % de la energía y en la red con 15 %.
+- **Paredes:** se ven de 1 m de alto, pero la pelota rebota hasta el techo invisible de 6 m, como si hubiera un vidrio arriba.
+- **Los jugadores no pueden entrar al arco.**
+- **Tiro:** si se suelta antes de 0,1 s es un tiro normal (22 m/s); de 0,1 s a 0,7 s carga hasta 32 m/s. Pasado 1,0 s sale alto (5 m/s hacia arriba) y torcido entre 7° y 14° hacia un lado al azar. No se suelta solo.
+- **Patear:** se puede patear con la pelota a menos de 1,1 m (centro a centro) y a menos de 1 m de altura. Si apretás un poco antes de llegar, la acción se guarda 0,15 s.
+- **Ayuda al apuntar:** corrige hasta 8° (joystick) o 14° (teclado), solo si apuntás a menos del triple de ese ángulo del objetivo. El tiro y el globo apuntan a la boca de los arcos, un poco adentro de los palos. El pase apunta a compañeros (en la Fase 2; ahora va derecho).
+- **Conducción:** la pelota queda 0,25 m adelante del cuerpo, con un imán suave. Si viene a más de 13 m/s, rebota en el cuerpo en vez de quedar. Después de patear, el imán no la agarra por 0,25 s.
+- **Hitstop:** solo en tiros cargados a más del 60 %; dura 60 ms y frena el tiempo al 5 % (no a cero). Sacudida de cámara en tiros cargados, golpes fuertes contra la pared (más de 18 m/s) y goles.
+- **Gol (Fase 1):** cartel de gol y la pelota vuelve al medio a los 1,5 s. El jugador queda donde está.
+- **Controles en la Fase 1:** el único jugador se maneja con el teclado y con el primer joystick a la vez. R vuelve la pelota al medio (solo en la escena de prueba).
+- **Cámara:** inclinación 55°, FOV 40°. La distancia se calcula sola para que entre toda la cancha.
+- **El efecto en los tiros** (GDD, sección 7) todavía no está: no figura en la lista de la Fase 1.
+- **La escena principal** pasa a ser `scenes/test_pitch.tscn`; se borró la de arranque de la Fase 0.
+- **El panel de debug** guarda en `data/` solo cuando se juega desde el editor.
