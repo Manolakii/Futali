@@ -74,6 +74,42 @@ static func best_support_spot(carrier: Vector2, me: Vector2, attack_side: float,
 	return best
 
 
+## ¿El compañero está en zona de centro? (cerca del fondo y abierto por un costado)
+static func in_cross_zone(carrier: Vector2, goal_x: float, attack_side: float, depth: float, goal_half_width: float) -> bool:
+	return (goal_x - carrier.x) * attack_side < depth and absf(carrier.y) > goal_half_width + 0.5
+
+
+## Adónde ir a buscar el centro: primer palo, segundo palo o punto penal.
+## Devuelve los tres lugares (en ese orden) según de qué lado está el que centra.
+static func box_run_spots(carrier: Vector2, goal_x: float, attack_side: float, near_depth: float, far_depth: float, penalty_depth: float) -> Array[Vector2]:
+	var side: float = signf(carrier.y) if carrier.y != 0.0 else 1.0
+	var spots: Array[Vector2] = [
+		Vector2(goal_x - attack_side * near_depth, side * 1.6),
+		Vector2(goal_x - attack_side * far_depth, -side * 2.0),
+		Vector2(goal_x - attack_side * penalty_depth, -side * 0.5),
+	]
+	return spots
+
+
+## El lugar con menos marca (el rival más cercano, más lejos). Para no cambiar de
+## idea a cada rato, sigue con `current` salvo que otro esté claramente más libre.
+static func pick_freest(spots: Array[Vector2], rivals: Array[Vector2], current: int, hysteresis: float) -> int:
+	var best: int = 0
+	var best_free: float = -INF
+	var frees: Array[float] = []
+	for i in spots.size():
+		var free: float = 20.0
+		for r: Vector2 in rivals:
+			free = minf(free, r.distance_to(spots[i]))
+		frees.append(free)
+		if free > best_free:
+			best_free = free
+			best = i
+	if current >= 0 and current < spots.size() and frees[current] + hysteresis >= best_free:
+		return current
+	return best
+
+
 ## Dónde se para para defender: entre la pelota y su arco, a `fraction` del camino.
 static func cover_spot(ball: Vector2, own_goal: Vector2, fraction: float) -> Vector2:
 	return own_goal.lerp(ball, clampf(fraction, 0.0, 1.0))
