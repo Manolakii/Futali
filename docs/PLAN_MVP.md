@@ -63,16 +63,16 @@ Varias cápsulas en la misma cancha, peleando la pelota.
 
 **Tiene que andar:**
 
-- [ ] De 2 a 4 cápsulas, cada una con su joystick (o una con teclado). Los dispositivos se pueden asignar a mano; la pantalla para unirse llega en la fase 4.
-- [ ] Aro de color bajo los pies (P1 azul, P2 rojo, P3 verde lima, P4 amarillo).
-- [ ] Las reglas de robo de `PERSONAJES.md`:
-  - [ ] tocar la pelota antes que el rival te la da;
-  - [ ] la pelota que pega en un cuerpo rebota o queda;
-  - [ ] la barrida roba limpio si toca la pelota y voltea si toca al jugador, con 0,6 s en el piso y la penalización si erra;
-  - [ ] chocar al que la lleva solo lo hace tambalear;
-  - [ ] la pelota dividida la gana el que la toca primero, con el desempate 70/30.
-- [ ] Empujón sin pelota.
-- [ ] Hitstop y sacudida también en las barridas que voltean.
+- [x] De 2 a 4 cápsulas, cada una con su joystick (o una con teclado). Los dispositivos se pueden asignar a mano; la pantalla para unirse llega en la fase 4.
+- [x] Aro de color bajo los pies (P1 azul, P2 rojo, P3 verde lima, P4 amarillo).
+- [x] Las reglas de robo de `PERSONAJES.md`:
+  - [x] tocar la pelota antes que el rival te la da;
+  - [x] la pelota que pega en un cuerpo rebota o queda;
+  - [x] la barrida roba limpio si toca la pelota y voltea si toca al jugador, con 0,6 s en el piso y la penalización si erra;
+  - [x] chocar al que la lleva solo lo hace tambalear;
+  - [x] la pelota dividida la gana el que la toca primero, con el desempate 70/30.
+- [x] Empujón sin pelota.
+- [x] Hitstop y sacudida también en las barridas que voltean.
 
 **Pregunta para pasar de fase:** **¿es divertido pelear la pelota 2 vs 2, aunque no haya arqueros?**
 

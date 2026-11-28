@@ -103,3 +103,25 @@ Cómo se anota:
 ### Decidido
 
 - **"¿Es divertido patear?": sí.** Lo contestó el grupo después de probar el tiro cargado, el colocado y la carga solo con pelota. La Fase 1 está cerrada.
+
+## 2026-11-28 — Fase 2, pelearla (Claude Code)
+
+### Decidido
+
+- **Todos pueden jugar con joystick, P1 incluido.** El teclado es opcional.
+- **Se aprueban los supuestos propuestos para la Fase 2** (abajo, los tres primeros).
+
+### Asumido (los números se cambian en vivo con F1)
+
+- **Quién maneja qué (hasta la Fase 4):** los joysticks son P1, P2, P3 y P4, en orden de conexión. El teclado toma el siguiente lugar libre. Si se conecta o desconecta un joystick, se rearman los jugadores.
+- **Equipos de prueba:** P1 + P3 son el Equipo Champaka (camiseta verde hongo, atacan hacia la derecha) y P2 + P4 el Equipo Pipo (camiseta naranja chatarra, atacan hacia la izquierda). La cápsula y el aro son del color del jugador; la camiseta es una franja del color del equipo.
+- **Cápsulas quietas** rellenan los lugares sin humano. Se prenden y apagan con F2 o desde el panel.
+- **Apuntar:** el tiro, el globo y el colocado apuntan solo al arco rival. El pase apunta adonde va a estar el compañero en 0,25 s.
+- **"Tocar la pelota":** que llegue a 0,1 m del cuerpo, a menos de 0,3 m de altura y a menos de 13 m/s. El que la lleva la conserva mientras esté a menos de 1,4 m.
+- **Protección después de robar:** durante 0,3 s no te la pueden sacar tocándola (sí barriendo). Así no se roban de ida y vuelta en cada cuadro.
+- **Pelota dividida:** la toma el primero que la toca. Si otro la toca menos de 0,1 s después, desempata el puntaje 70/30. La parte del 70 % es mitad cercanía y mitad orientación hacia la pelota.
+- **Barrida:** 3,5 m en 0,3 s, en la dirección del stick, con un "pie" de 0,35 m de radio. Termina en cuanto toca algo. Con la pelota al pie no se puede barrer. A los compañeros no se los barre ni se los empuja.
+- **Choque de cuerpos:** las cápsulas no se atraviesan. Si alguien choca al que lleva la pelota a más de 3 m/s, ese se tambalea 0,15 s a la mitad de velocidad, pero no la pierde.
+- **Empujón (A sin pelota cerca):** al rival más cercano a menos de 1,4 m, dentro de un cono de 70° adelante. Lo corre unos 0,7 m y no lo voltea. Se puede usar cada 0,5 s.
+- **Barrida que voltea:** hitstop de 70 ms, sacudida y chispas blancas.
+- **El que está en el piso** no toca la pelota: le pasa por arriba.
