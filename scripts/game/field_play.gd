@@ -327,6 +327,8 @@ func _ball_vs_bodies(s: PlayerBaseStats) -> void:
 			continue
 		if p.just_kicked() and ball.last_kicker == p:
 			continue # La pelota que acaba de patear sale atravesando su cuerpo.
+		if p.is_aerial():
+			continue # Saltando a rematar: el remate decide, no el cuerpo.
 		var to_ball: Vector2 = bs.position - p.ground_position()
 		var dist: float = to_ball.length()
 		var min_d: float = s.body_radius + b.radius

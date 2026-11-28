@@ -88,6 +88,45 @@ extends Resource
 @export_range(0.0, 3.0, 0.05) var push_cooldown: float
 ## El pase apunta adonde va a estar el compañero dentro de este tiempo.
 @export_range(0.0, 1.0, 0.01) var pass_lead_time: float
+@export_group("Pase")
+## El pase se corrige hasta esto hacia el compañero...
+@export_range(0.0, 90.0, 1.0) var pass_assist_deg: float
+## ...si apuntás a menos de esto de él.
+@export_range(0.0, 120.0, 1.0) var pass_assist_window_deg: float
+## En el aire, el pase dobla hacia el compañero como mucho esto (grados por segundo)...
+@export_range(0.0, 180.0, 1.0) var pass_homing_deg_per_s: float
+## ...durante este tiempo.
+@export_range(0.0, 3.0, 0.05) var pass_homing_time: float
+@export_group("Juego aéreo")
+## Pase por arriba (R1 + A): velocidad hacia arriba, y a qué altura llega al compañero.
+@export_range(2.0, 20.0, 0.25) var lofted_lift: float
+@export_range(0.0, 2.5, 0.05) var lofted_target_height: float
+@export_range(1.0, 15.0, 0.5) var lofted_min_speed: float
+@export_range(5.0, 30.0, 0.5) var lofted_max_speed: float
+## X con la pelota en el aire: desde esta altura cuenta como remate aéreo...
+@export_range(0.1, 1.5, 0.05) var aerial_min_height: float
+## ...si la pelota está a menos de esto (si no, el botón se guarda un ratito).
+@export_range(0.5, 6.0, 0.1) var aerial_trigger_range: float
+@export_range(0.0, 1.0, 0.01) var aerial_buffer_time: float
+## El salto: velocidad hacia la pelota, duración y altura.
+@export_range(0.0, 20.0, 0.5) var aerial_lunge_speed: float
+@export_range(0.1, 1.0, 0.01) var aerial_time: float
+@export_range(0.0, 2.0, 0.05) var aerial_jump_height: float
+## La toca si la pelota pasa a menos de esto (de costado) y por debajo de aerial_max_height.
+@export_range(0.3, 2.0, 0.05) var aerial_contact_radius: float
+@export_range(1.0, 4.0, 0.05) var aerial_max_height: float
+## Desde esta altura es cabezazo; más abajo, volea o chilena.
+@export_range(0.5, 2.5, 0.05) var header_height: float
+@export_range(1.0, 40.0, 0.5) var header_speed: float
+## El cabezazo pica hacia abajo con esta velocidad.
+@export_range(0.0, 15.0, 0.5) var header_down: float
+@export_range(1.0, 40.0, 0.5) var volley_speed: float
+@export_range(1.0, 40.0, 0.5) var chilena_speed: float
+## De espaldas al arco más que este ángulo, es chilena.
+@export_range(45.0, 180.0, 5.0) var chilena_angle_deg: float
+## Después de rematar, tarda esto en volver a estar parado; si erró, esto otro.
+@export_range(0.0, 1.5, 0.05) var aerial_recovery: float
+@export_range(0.0, 2.0, 0.05) var aerial_miss_time: float
 @export_group("De primera")
 ## Si la controlaste menos que esto antes de patearla, cuenta como de primera.
 @export_range(0.0, 1.0, 0.01) var one_touch_window: float

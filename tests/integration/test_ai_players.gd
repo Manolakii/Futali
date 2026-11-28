@@ -32,14 +32,31 @@ func test_test_scene_fills_with_ai() -> void:
 	assert_eq(ai.size(), 3, "P2, P3 y P4 son IA")
 
 
-func test_ai_goes_for_loose_ball_and_kicks() -> void:
+func test_ai_with_ball_near_goal_shoots() -> void:
 	watch_signals(Events)
+	var p3: Player = field.players[2]
+	for p: Player in field.players:
+		if p != p3:
+			p.position = Vector3(-13.0, 0.0, -8.0 + p.player_index)
+	p3.reset_to(Vector2(7.0, 1.0))
+	ball.reset_to_center()
+	ball.state.position = Vector2(7.7, 1.0)
+	await wait_seconds(1.5)
+	assert_signal_emitted(Events, "ball_kicked", "la IA pateó")
+	assert_eq(ball.last_kick_player, p3)
+
+
+func test_ai_chases_loose_ball() -> void:
 	ball.reset_to_center()
 	ball.state.position = Vector2(4.0, 2.0)
-	await wait_seconds(5.0)
-	assert_signal_emitted(Events, "ball_kicked", "alguna IA pateó")
-	var params: Array = get_signal_parameters(Events, "ball_kicked")
-	assert_not_null(params)
+	var ai_touched: bool = false
+	for i in 150:
+		await wait_physics_frames(1)
+		var toucher: Player = ball.last_player as Player
+		if toucher != null and toucher.is_ai():
+			ai_touched = true
+			break
+	assert_true(ai_touched, "alguna IA fue a buscarla y la tocó")
 
 
 func test_ai_kicker_takes_kickoff_backward() -> void:

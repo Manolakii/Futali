@@ -54,6 +54,7 @@ func _ready() -> void:
 	Events.match_finished.connect(_on_match_finished)
 	Events.keeper_saved.connect(_on_keeper_saved)
 	Events.one_touch_kick.connect(_on_one_touch_kick)
+	Events.aerial_strike.connect(_on_aerial_strike)
 
 
 func _process(delta: float) -> void:
@@ -155,13 +156,23 @@ func _on_match_finished(winner: int) -> void:
 
 ## Cartelito que sale de la pelota y sube: "¡DE PRIMERA!", "¡x2!".
 func _on_one_touch_kick(links: int, pos: Vector3) -> void:
+	_popup("¡DE PRIMERA!" if links == 1 else "¡DE PRIMERA x%d!" % links, pos, 30 + links * 6, Color(0.45, 0.92, 1.0), -60.0)
+
+
+func _on_aerial_strike(kind: StringName, pos: Vector3) -> void:
+	var texts: Dictionary = {&"header": "¡CABEZAZO!", &"volley": "¡VOLEA!", &"chilena": "¡¡CHILENA!!"}
+	var size: int = 48 if kind == &"chilena" else 36
+	_popup(texts.get(kind, "¡ZAS!"), pos, size, Color(1.0, 0.95, 0.4), -110.0)
+
+
+func _popup(text: String, pos: Vector3, font_size: int, color: Color, offset_y: float) -> void:
 	if camera == null:
 		return
-	var label := _big_label(30 + links * 6)
-	label.text = "¡DE PRIMERA!" if links == 1 else "¡DE PRIMERA x%d!" % links
-	label.add_theme_color_override("font_color", Color(0.45, 0.92, 1.0))
+	var label := _big_label(font_size)
+	label.text = text
+	label.add_theme_color_override("font_color", color)
 	add_child(label)
-	label.position = camera.unproject_position(pos) + Vector2(-120.0, -60.0)
+	label.position = camera.unproject_position(pos) + Vector2(-120.0, offset_y)
 	var tween := create_tween()
 	tween.tween_property(label, "position:y", label.position.y - 60.0, 0.9)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.9).set_delay(0.4)
@@ -310,7 +321,8 @@ func _build() -> void:
 	help.add_theme_constant_override("outline_size", 6)
 	help.text = "\n".join([
 		"Moverse: WASD / stick izq.   Sprint: Shift / RT   ·   Barrida: L / B   ·   Empujón (sin pelota): J / A",
-		"Pase: J / A   ·   Tiro: Espacio / X (mantené para cargar)   ·   Colocado: I + Espacio / R1 + X   ·   Globo: K / Y",
+		"Pase: J / A (por arriba: I + J / R1 + A)   ·   Tiro: Espacio / X (mantené para cargar)   ·   Colocado: I + Espacio / R1 + X   ·   Globo: K / Y",
+		"Pelota en el aire + Espacio / X: cabezazo, volea o chilena (de espaldas al arco)",
 		"Start / Esc: pausa   ·   F1 / Back: panel de números   ·   R: pelota al medio   ·   F2: lugares vacíos (IA / quietas / nada)",
 	])
 	add_child(help)

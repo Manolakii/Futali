@@ -5,6 +5,9 @@ extends Node
 @export var camera_rig: CameraRig
 
 var _hitstop_until_usec: int = 0
+## Cámara lenta (la chilena): hasta cuándo y a qué velocidad.
+var _slowmo_until_usec: int = 0
+var _slowmo_scale: float = 1.0
 
 
 func _ready() -> void:
@@ -13,6 +16,7 @@ func _ready() -> void:
 	Events.goal_scored.connect(_on_goal_scored)
 	Events.player_tackled.connect(_on_player_tackled)
 	Events.one_touch_kick.connect(_on_one_touch_kick)
+	Events.aerial_strike.connect(_on_aerial_strike)
 
 
 func hitstop(duration: float) -> void:
@@ -27,10 +31,26 @@ func shake(amount: float) -> void:
 		camera_rig.add_shake(amount)
 
 
+## Cámara lenta por `seconds` de tiempo real.
+func slowmo(scale: float, seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	_slowmo_scale = scale
+	_slowmo_until_usec = Time.get_ticks_usec() + int(seconds * 1_000_000.0)
+	if _hitstop_until_usec == 0:
+		Engine.time_scale = scale
+
+
 func _process(_delta: float) -> void:
-	if _hitstop_until_usec > 0 and Time.get_ticks_usec() >= _hitstop_until_usec:
+	var now: int = Time.get_ticks_usec()
+	if _hitstop_until_usec > 0 and now >= _hitstop_until_usec:
 		_hitstop_until_usec = 0
-		Engine.time_scale = 1.0
+		Engine.time_scale = _slowmo_scale if _slowmo_until_usec > now else 1.0
+	if _slowmo_until_usec > 0 and now >= _slowmo_until_usec:
+		_slowmo_until_usec = 0
+		_slowmo_scale = 1.0
+		if _hitstop_until_usec == 0:
+			Engine.time_scale = 1.0
 
 
 func _exit_tree() -> void:
@@ -69,6 +89,15 @@ func _on_one_touch_kick(links: int, pos: Vector3) -> void:
 	hitstop(feel.hitstop_one_timer)
 	shake(feel.shake_one_timer * links)
 	_burst(pos, Vector3.UP, feel.kick_particles / 2 + links * 4, 6.0 + links * 2.0, Color(0.4, 0.9, 1.0))
+
+
+func _on_aerial_strike(kind: StringName, pos: Vector3) -> void:
+	var feel: FeelSettings = Balance.feel
+	hitstop(feel.hitstop_aerial)
+	shake(feel.shake_aerial)
+	_burst(pos, Vector3.UP, feel.kick_particles, 9.0, Color(1.0, 1.0, 0.6))
+	if kind == &"chilena":
+		slowmo(feel.chilena_slowmo_scale, feel.chilena_slowmo_time)
 
 
 func _on_goal_scored(_side: int) -> void:

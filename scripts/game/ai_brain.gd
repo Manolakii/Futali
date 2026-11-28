@@ -104,6 +104,11 @@ func _decide(_delta: float) -> void:
 		mate_pos.append(m.ground_position())
 	var i_chase: bool = mates[AiLogic.chaser_index(mate_pos, ball_pos)] == player
 
+	# Pelota por el aire cerca y en ataque: ¡a rematarla!
+	if ball.state.height > 0.5 and me.distance_to(ball_pos) < 2.6 and (ball_pos.x * attack) > 0.0 and ball.chain_team == player.team:
+		_press(PlayerInput.SHOT, Vector2(goal_x, 0.0) - me)
+		return
+
 	if carrier != null and carrier.team == player.team:
 		# Un compañero la tiene: me ofrezco adelante y del otro lado.
 		_go_to(AiLogic.support_spot(carrier.ground_position(), attack, s.support_ahead, s.support_side, hl, f.width * 0.5), s)

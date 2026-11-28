@@ -10,7 +10,12 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var hitstop_time_scale: float
 @export_range(0.0, 0.3, 0.005) var hitstop_tackle: float
 @export_range(0.0, 0.3, 0.005) var hitstop_one_timer: float
+@export_range(0.0, 0.3, 0.005) var hitstop_aerial: float
+## La chilena va en cámara lenta: a esta velocidad, durante este tiempo (real).
+@export_range(0.05, 1.0, 0.05) var chilena_slowmo_scale: float
+@export_range(0.0, 2.0, 0.05) var chilena_slowmo_time: float
 @export_group("Sacudida de cámara")
+@export_range(0.0, 1.0, 0.01) var shake_aerial: float
 @export_range(0.0, 1.0, 0.01) var shake_one_timer: float
 @export_range(0.0, 1.0, 0.01) var shake_tackle: float
 @export_range(0.0, 1.0, 0.01) var shake_charged_shot: float

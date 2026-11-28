@@ -6,7 +6,10 @@ extends Node3D
 ## y pedir el empujón. Lo que pasa entre varios (robos, choques, quién tiene la
 ## pelota) lo resuelve FieldPlay.
 
-enum State { NORMAL, SLIDING, STUCK, DOWN }
+enum State { NORMAL, SLIDING, STUCK, DOWN, AERIAL }
+
+## Pase por arriba / centro (R1 + A).
+const LOFTED := &"lofted"
 
 ## Tiro colocado (R1 + X).
 const PLACED := &"placed"
@@ -58,6 +61,11 @@ var _push_velocity: Vector2 = Vector2.ZERO
 var _time_since_sprint: float = 0.0
 var _charging: bool = false
 var _placing: bool = false
+## Remate aéreo: el botón quedó guardado esperando la pelota, y cómo va el salto.
+var _aerial_buffer_left: float = 0.0
+var _aerial_elapsed: float = 0.0
+var _aerial_hit: bool = false
+var _aerial_kind: StringName = &""
 var _charge_time: float = 0.0
 var _buffered_action: StringName = &""
 var _buffered_charge: float = 0.0
@@ -204,6 +212,8 @@ func _physics_process(delta: float) -> void:
 			_update_slide(delta, s)
 		State.STUCK, State.DOWN:
 			_update_recovery(delta, s)
+		State.AERIAL:
+			_update_aerial(delta, s)
 	_apply_push_and_walls(delta, s)
 	_update_visuals(s)
 
@@ -214,6 +224,7 @@ func _tick_timers(delta: float) -> void:
 	_push_cooldown_left -= delta
 	_retouch_left -= delta
 	_buffer_left -= delta
+	_aerial_buffer_left -= delta
 
 
 func _update_movement(delta: float, s: PlayerBaseStats) -> void:
@@ -265,9 +276,10 @@ func _apply_push_and_walls(delta: float, s: PlayerBaseStats) -> void:
 
 func _update_actions(delta: float, s: PlayerBaseStats) -> void:
 	if input.is_pressed(PlayerInput.PASS):
-		# A: con la pelota cerca es pase; sin pelota, empujón.
+		# A: con la pelota cerca es pase (R1 + A: por arriba); sin pelota, empujón.
 		if _ball_close(s):
-			_buffer_action(PlayerInput.PASS, 0.0, s)
+			var lofted: bool = input.is_held(PlayerInput.PLACE_MOD)
+			_buffer_action(LOFTED if lofted else PlayerInput.PASS, 0.0, s)
 		elif _push_cooldown_left <= 0.0:
 			push_requested = true
 	if input.is_pressed(PlayerInput.LOB):
@@ -276,6 +288,9 @@ func _update_actions(delta: float, s: PlayerBaseStats) -> void:
 		_start_slide()
 		return
 	_update_shot_button(delta, s)
+	if _aerial_buffer_left > 0.0 and _aerial_ready(s):
+		_start_aerial(s)
+		return
 
 	if _buffered_action != &"" and _buffer_left <= 0.0:
 		_buffered_action = &""
@@ -305,7 +320,11 @@ func _has_ball() -> bool:
 func _update_shot_button(delta: float, s: PlayerBaseStats) -> void:
 	if input.is_pressed(PlayerInput.SHOT):
 		_placing = input.is_held(PlayerInput.PLACE_MOD)
-		if _placing:
+		if _ball_airborne_near(s):
+			# Pelota en el aire: remate aéreo (cabezazo, volea o chilena).
+			_aerial_buffer_left = s.aerial_buffer_time
+			_placing = true # Que soltar el botón no dispare un tiro común.
+		elif _placing:
 			_buffer_action(PLACED, 0.0, s)
 
 	if input.is_held(PlayerInput.SHOT) and not _placing:
@@ -329,6 +348,98 @@ func _ball_close(s: PlayerBaseStats) -> bool:
 		return false
 	return ball.state.position.distance_to(ground_position()) <= s.dribble_control_radius \
 		and ball.state.height <= s.kick_max_height
+
+
+# --- Juego aéreo ---
+
+## La pelota viene por el aire y está cerca (para saber si X es remate aéreo).
+func _ball_airborne_near(s: PlayerBaseStats) -> bool:
+	if ball == null or ball.is_held():
+		return false
+	return ball.state.height >= s.aerial_min_height \
+		and ball.state.position.distance_to(ground_position()) <= s.aerial_trigger_range
+
+
+## Ya conviene saltar: la pelota está al alcance del salto.
+func _aerial_ready(s: PlayerBaseStats) -> bool:
+	if ball == null or ball.is_held() or ball.state.height < s.aerial_min_height:
+		return false
+	var reach: float = s.aerial_lunge_speed * s.aerial_time * 0.6 + s.aerial_contact_radius
+	return ball.state.position.distance_to(ground_position()) <= reach
+
+
+func _start_aerial(_s: PlayerBaseStats) -> void:
+	state = State.AERIAL
+	_state_left = Balance.player_base.aerial_time
+	_aerial_elapsed = 0.0
+	_aerial_buffer_left = 0.0
+	_aerial_hit = false
+	_aerial_kind = &""
+	_charging = false
+	_charge_time = 0.0
+	_buffered_action = &""
+
+
+## En el aire: se tira hacia la pelota y, si la alcanza, remata.
+func _update_aerial(delta: float, s: PlayerBaseStats) -> void:
+	_aerial_elapsed += delta
+	_state_left -= delta
+	if not _aerial_hit and ball != null and not ball.is_held():
+		# Hacia donde va a estar la pelota en un ratito.
+		var target: Vector2 = ball.state.position + ball.state.velocity * 0.08
+		var to: Vector2 = target - ground_position()
+		velocity = to.normalized() * minf(s.aerial_lunge_speed, to.length() / maxf(delta, 0.001)) if to.length() > 0.05 else Vector2.ZERO
+		var side_dist: float = ball.state.position.distance_to(ground_position())
+		if side_dist <= s.aerial_contact_radius and ball.state.height <= s.aerial_max_height:
+			_aerial_strike(s)
+	if _state_left <= 0.0:
+		state = State.STUCK
+		_state_left = s.aerial_recovery if _aerial_hit else s.aerial_miss_time
+		velocity *= 0.3
+
+
+func _aerial_strike(s: PlayerBaseStats) -> void:
+	_aerial_hit = true
+	var goal := Vector2(attack_side() * Balance.field.length * 0.5, 0.0)
+	var to_goal: Vector2 = goal - ball.state.position
+	var kind: StringName = KickLogic.aerial_kind(ball.state.height, facing, to_goal, s.header_height, s.chilena_angle_deg)
+	_aerial_kind = kind
+	# Apunta al arco rival con la ayuda de siempre (con el stick, si lo movés).
+	var aim: Vector2 = input.move.normalized() if input.move.length() > 0.1 else to_goal.normalized()
+	if kind == &"chilena":
+		aim = to_goal.normalized() # La chilena va para atrás, al arco.
+	var assist_deg: float = s.aim_assist_kb_deg if input.last_used_keyboard else s.aim_assist_joy_deg
+	aim = AimAssist.assist(aim, ball.state.position, _goal_targets(), assist_deg, assist_deg * s.aim_assist_window_mult)
+
+	var passer: Player = ball.last_kick_player as Player
+	var passer_is_mate: bool = passer != null and passer != self and passer.team == team and ball.chain_team == team
+	var one_touch: bool = KickLogic.is_one_touch(passer_is_mate, ball.time_since_kick, s.one_touch_max_flight, 0.0, s.one_touch_window)
+	var links: int = mini(ball.pass_chain + 1, s.one_touch_max_links) if one_touch else 0
+
+	var speed: float = s.volley_speed
+	var lift: float = 0.5
+	match kind:
+		&"header":
+			speed = s.header_speed
+			lift = 0.0
+		&"chilena":
+			speed = s.chilena_speed
+	speed *= KickLogic.one_touch_power(links, s.one_touch_power_per_link, s.one_touch_max_links)
+	ball.kick(aim.normalized() * speed, lift, self)
+	if kind == &"header":
+		ball.state.vertical_speed = -s.header_down # Pique hacia abajo.
+	ball.pass_chain = links
+	ball.chain_team = team
+	ball.one_timer = links > 0
+	_retouch_left = s.retouch_delay
+	Events.ball_kicked.emit(kind, 0.0, ball.get_center())
+	Events.aerial_strike.emit(kind, ball.get_center())
+	if links > 0:
+		Events.one_touch_kick.emit(links, ball.get_center())
+
+
+func is_aerial() -> bool:
+	return state == State.AERIAL
 
 
 func _buffer_action(action: StringName, charge: float, s: PlayerBaseStats) -> void:
@@ -361,10 +472,22 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 	var one_touch: bool = KickLogic.is_one_touch(passer_is_mate, ball.time_since_kick, s.one_touch_max_flight, controlled_for, s.one_touch_window)
 	var links: int = mini(ball.pass_chain + 1, s.one_touch_max_links) if one_touch else 0
 
+	var pass_target: Player = null
 	match action:
-		PlayerInput.PASS:
-			aim = AimAssist.assist(aim, origin, _teammate_targets(s), assist_deg, window_deg)
-			speed = s.pass_speed
+		PlayerInput.PASS, LOFTED:
+			# El pase busca al compañero si apuntás más o menos hacia él.
+			var targets: Array[Vector2] = _teammate_targets(s)
+			var assisted: Vector2 = AimAssist.assist(aim, origin, targets, s.pass_assist_deg, s.pass_assist_window_deg)
+			pass_target = _mate_in_window(aim, origin, s)
+			aim = assisted
+			if action == LOFTED:
+				var dist: float = 10.0
+				if pass_target != null:
+					dist = origin.distance_to(targets[0])
+				lift = s.lofted_lift
+				speed = KickLogic.lofted_speed(dist, lift, Balance.ball.gravity, s.lofted_target_height, s.lofted_min_speed, s.lofted_max_speed)
+			else:
+				speed = s.pass_speed
 		PlayerInput.LOB:
 			aim = AimAssist.assist(aim, origin, _goal_targets(), assist_deg, window_deg)
 			speed = s.lob_speed
@@ -400,10 +523,31 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 	ball.pass_chain = links
 	ball.chain_team = team
 	ball.one_timer = links > 0
+	if pass_target != null and not (field_play != null and field_play.is_taking_kickoff(self)):
+		# Medio teledirigido: en el aire dobla un poquito hacia el compañero.
+		ball.homing_target = pass_target
+		ball.homing_left = s.pass_homing_time
+		ball.homing_rate = deg_to_rad(s.pass_homing_deg_per_s)
 	_retouch_left = s.retouch_delay
 	Events.ball_kicked.emit(action, power, ball.get_center())
 	if links > 0:
 		Events.one_touch_kick.emit(links, ball.get_center())
+
+
+## El compañero al que apuntás más o menos (dentro de la ventana del pase), o null.
+func _mate_in_window(aim: Vector2, origin: Vector2, s: PlayerBaseStats) -> Player:
+	if field_play == null:
+		return null
+	var best: Player = null
+	var best_ang: float = deg_to_rad(s.pass_assist_window_deg)
+	for mate: Player in field_play.players:
+		if mate == self or mate.team != team:
+			continue
+		var ang: float = absf(aim.angle_to(mate.ground_position() - origin))
+		if ang <= best_ang:
+			best = mate
+			best_ang = ang
+	return best
 
 
 ## Boca del arco rival, un poco adentro de los palos.
@@ -423,7 +567,10 @@ func _teammate_targets(s: PlayerBaseStats) -> Array[Vector2]:
 	for mate: Player in field_play.players:
 		if mate == self or mate.team != team:
 			continue
-		var point: Vector2 = mate.ground_position() + mate.velocity * s.pass_lead_time
+		# Adonde va a estar cuando llegue la pelota (como mucho, pass_lead_time × 3).
+		var travel: float = ground_position().distance_to(mate.ground_position()) / maxf(1.0, s.pass_speed)
+		var lead: float = clampf(travel, s.pass_lead_time, s.pass_lead_time * 3.0)
+		var point: Vector2 = mate.ground_position() + mate.velocity * lead
 		targets.append(point)
 		targets.append(point)
 	return targets
@@ -446,6 +593,20 @@ func _update_visuals(s: PlayerBaseStats) -> void:
 	if is_staggered():
 		lean = deg_to_rad(18.0) * sin(Time.get_ticks_msec() * 0.06)
 	var lean_dir: Vector2 = slide_direction if state != State.NORMAL else facing
+
+	# En el aire: salta (arco) y se inclina; la chilena, para atrás.
+	_visual_root.position.y = 0.0
+	if state == State.AERIAL:
+		var t: float = clampf(_aerial_elapsed / maxf(0.01, s.aerial_time), 0.0, 1.0)
+		_visual_root.position.y = sin(t * PI) * s.aerial_jump_height
+		lean_dir = facing
+		match _aerial_kind:
+			&"chilena":
+				lean = deg_to_rad(-150.0) * t
+			&"header":
+				lean = deg_to_rad(35.0) * sin(t * PI)
+			_:
+				lean = deg_to_rad(25.0) * t
 	var lean_axis := Vector3(lean_dir.y, 0.0, -lean_dir.x)
 	_visual_root.basis = Basis(lean_axis.normalized(), lean) if lean != 0.0 else Basis.IDENTITY
 	_visual_root.scale = Vector3(radius_scale, height_scale, radius_scale)

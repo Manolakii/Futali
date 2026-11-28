@@ -19,6 +19,10 @@ var one_timer: bool = false
 var time_since_kick: float = 0.0
 ## El último jugador que la PATEÓ (no cuenta conducirla). Para el "de primera".
 var last_kick_player: Node = null
+## Pase "medio teledirigido": dobla un poco hacia este compañero mientras dure.
+var homing_target: Node3D = null
+var homing_left: float = 0.0
+var homing_rate: float = 0.0
 
 ## Ya entró: no vuelve a avisar el gol hasta que vuelva al medio.
 var _goal_pending: bool = false
@@ -44,6 +48,7 @@ func kick(velocity: Vector2, lift: float, kicker: Node) -> void:
 	state.spin = 0.0
 	time_since_kick = 0.0
 	one_timer = false
+	homing_target = null
 	last_kick_player = kicker if kicker is Player else null
 	state.velocity = velocity
 	if lift > 0.0:
@@ -53,6 +58,8 @@ func kick(velocity: Vector2, lift: float, kicker: Node) -> void:
 
 ## Anota quién la tocó último. Si la toca el arquero, se corta la cadena de primera.
 func mark_touch(toucher: Node) -> void:
+	if toucher != last_kick_player:
+		homing_target = null # La tocó otro: se terminó el pase.
 	last_kicker = toucher
 	if toucher is Player:
 		last_player = toucher
@@ -119,6 +126,7 @@ func _physics_process(delta: float) -> void:
 		state.height = hold_point.y
 		_update_visuals(state.position.distance_to(before))
 		return
+	_apply_homing(delta)
 	var r := BallPhysics.step(state, delta, b, Balance.field)
 
 	if r.wall_impact > Balance.feel.wall_fx_min_impact:
@@ -130,6 +138,20 @@ func _physics_process(delta: float) -> void:
 		Events.goal_scored.emit(r.goal_side)
 
 	_update_visuals(state.position.distance_to(before))
+
+
+## Dobla un poquito hacia el compañero al que va el pase (no es un misil).
+func _apply_homing(delta: float) -> void:
+	if homing_target == null or not is_instance_valid(homing_target):
+		homing_target = null
+		return
+	homing_left -= delta
+	var target := Vector2(homing_target.global_position.x, homing_target.global_position.z)
+	var to_target: Vector2 = target - state.position
+	if homing_left <= 0.0 or to_target.length() < 1.2:
+		homing_target = null
+		return
+	state.velocity = KickLogic.home_velocity(state.velocity, to_target, homing_rate * delta)
 
 
 func _update_visuals(distance_moved: float) -> void:

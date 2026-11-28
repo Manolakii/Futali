@@ -7,6 +7,9 @@ signal ball_kicked(kind: StringName, power: float, position: Vector3)
 ## Alguien la pateó de primera. `links` = toques de primera encadenados (1, 2, 3...).
 @warning_ignore("unused_signal")
 signal one_touch_kick(links: int, position: Vector3)
+## Remate aéreo: `kind` es &"header", &"volley" o &"chilena".
+@warning_ignore("unused_signal")
+signal aerial_strike(kind: StringName, position: Vector3)
 ## La pelota pegó en una pared o un palo.
 @warning_ignore("unused_signal")
 signal ball_hit_wall(position: Vector3, normal: Vector3, impact_speed: float)
