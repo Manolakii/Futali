@@ -8,6 +8,17 @@ extends Resource
 @export_group("Ubicarse")
 ## Retraso con el que sigue el punto ideal (para no saltar con cada toque).
 @export_range(0.0, 1.0, 0.01) var follow_delay: float
+@export_group("Salir a achicar")
+## Sale si un rival con pelota está a menos de esto del centro del arco...
+@export_range(0.0, 15.0, 0.25) var rush_trigger_distance: float
+## ...hasta quedar a esto de la pelota...
+@export_range(0.5, 5.0, 0.1) var rush_keep_distance: float
+## ...sin alejarse más que esto de la línea (el área chica).
+@export_range(0.5, 6.0, 0.1) var rush_max_out: float
+## Brazos abiertos: tapa lo que le pasa a menos de esto del cuerpo, sin tirarse...
+@export_range(0.0, 1.5, 0.05) var block_reach: float
+## ...si la pelota va más baja que esto.
+@export_range(0.0, 2.5, 0.05) var block_max_height: float
 @export_group("Ver el tiro")
 ## Una pelota hacia el arco más rápida que esto cuenta como tiro.
 @export_range(1.0, 30.0, 0.5) var shot_detect_min_speed: float

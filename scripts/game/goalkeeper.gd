@@ -118,10 +118,32 @@ func _update_positioning(delta: float, common: GoalkeeperCommon) -> void:
 	else:
 		var max_z: float = Balance.field.goal_width * 0.5 + common.post_overstep
 		target = GoalkeeperLogic.ideal_position(ball_pos, goal_x(), side, stats.line_distance, max_z, common.near_line_depth)
+	var speed: float = stats.lateral_speed
+	# Mano a mano: un rival se le viene con la pelota. Sale un poquito a achicar.
+	var rush := _rush_target(common)
+	if rush != Vector2.INF:
+		target = rush
+		speed = maxf(stats.lateral_speed, stats.rush_speed)
 	# Sigue el punto ideal con un poquito de retraso, sin saltar con cada toque.
 	var follow: float = 1.0 - exp(-delta / maxf(0.01, common.follow_delay))
 	_smoothed_target = _smoothed_target.lerp(target, follow)
-	_move_toward(_smoothed_target, stats.lateral_speed, delta)
+	_move_toward(_smoothed_target, speed, delta)
+
+
+## Si un rival viene con la pelota de frente y cerca, adónde salir a achicar
+## (sobre la línea arco → pelota, sin salir del área chica). Vector2.INF si no.
+func _rush_target(common: GoalkeeperCommon) -> Vector2:
+	if stats.rush_speed <= 0.0 or field_play == null:
+		return Vector2.INF
+	var carrier: Player = field_play.controller
+	if carrier == null or carrier.team == team:
+		return Vector2.INF
+	var goal := Vector2(goal_x(), 0.0)
+	var to_ball: Vector2 = ball.state.position - goal
+	if to_ball.length() > common.rush_trigger_distance or to_ball.x * -side <= 0.5:
+		return Vector2.INF
+	var out: float = clampf(to_ball.length() - common.rush_keep_distance, stats.line_distance, common.rush_max_out)
+	return goal + to_ball.normalized() * out
 
 
 func _move_toward(target: Vector2, speed: float, delta: float) -> void:
@@ -140,7 +162,8 @@ func _shot_crossing(common: GoalkeeperCommon) -> GoalkeeperLogic.Crossing:
 	var line_x: float = position.x
 	if (bs.position.x - position.x) * -side <= 0.0:
 		line_x = goal_x()
-	var c := GoalkeeperLogic.predict_crossing(bs.position, bs.height, bs.velocity, bs.vertical_speed, line_x, Balance.ball.gravity)
+	# Ve venir la comba (si no, el colocado era gol seguro).
+	var c := GoalkeeperLogic.predict_crossing_curved(bs.position, bs.height, bs.velocity, bs.vertical_speed, bs.spin, line_x, Balance.ball.gravity, common.shot_max_time)
 	if not c.valid:
 		return c
 	var half_goal: float = Balance.field.goal_width * 0.5 + common.goal_margin
@@ -151,6 +174,10 @@ func _shot_crossing(common: GoalkeeperCommon) -> GoalkeeperLogic.Crossing:
 
 func _detect_shot(common: GoalkeeperCommon) -> void:
 	if ball.is_held() or ball.is_in_goal() or not _ball_in_field():
+		return
+	# Una pelota que alguien lleva (conduciendo o barriendo) no es un tiro:
+	# si no, se tira antes en el mano a mano.
+	if field_play != null and (field_play.controller != null or field_play.tackle_carrier != null):
 		return
 	var c := _shot_crossing(common)
 	if not c.valid:
@@ -175,7 +202,8 @@ func _ball_in_field() -> bool:
 
 func _update_dive(delta: float, common: GoalkeeperCommon) -> void:
 	var c := _shot_crossing(common)
-	if not c.valid:
+	var controlled: bool = field_play != null and field_play.controller != null
+	if not c.valid or controlled:
 		_finish_dive(common)
 		return
 	var target := Vector2(position.x, clampf(c.point.y, -common.area_width * 0.5, common.area_width * 0.5))
@@ -201,7 +229,10 @@ func _check_contact(common: GoalkeeperCommon) -> void:
 	var me: Vector2 = ground_position()
 	# Por dónde pasó la pelota en este paso (para no perderse los tiros rápidos).
 	var path_dist: float = GoalkeeperLogic.distance_to_segment(me, _prev_ball_pos, bs.position)
-	var touched: bool = path_dist <= stats.body_radius + b.radius
+	# Con el cuerpo y los brazos abiertos tapa lo que le pasa cerca, aunque no
+	# haya llegado a reaccionar (achicando, de cerca, es lo que salva).
+	var block_reach: float = common.block_reach if bs.height <= common.block_max_height else 0.0
+	var touched: bool = path_dist <= stats.body_radius + block_reach + b.radius
 	if not touched and state == State.DIVING:
 		# Tirándose llega más lejos, pero menos si la pelota va alta (los ángulos).
 		var reach: float = GoalkeeperLogic.reach_at_height(stats.dive_reach, bs.height, common.high_ball_height, common.high_reach_mult)

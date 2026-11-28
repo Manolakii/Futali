@@ -35,9 +35,15 @@ func rebuild() -> void:
 	_box(Vector3(0.1, 0.01, f.width), Vector3(0.0, 0.005, 0.0), line_mat)
 	for side: float in [-1.0, 1.0]:
 		_box(Vector3(0.1, 0.01, f.goal_width), Vector3(side * hl, 0.005, 0.0), line_mat)
+		# Área chica del arquero (de donde no sale).
+		var area: GoalkeeperCommon = Balance.goalkeeper_common
+		var front_x: float = side * (hl - area.area_length)
+		_box(Vector3(0.08, 0.01, area.area_width), Vector3(front_x, 0.005, 0.0), line_mat)
+		for zs: float in [-1.0, 1.0]:
+			_box(Vector3(area.area_length, 0.01, 0.08), Vector3(side * (hl - area.area_length * 0.5), 0.005, zs * area.area_width * 0.5), line_mat)
 	var circle := TorusMesh.new()
-	circle.inner_radius = 2.95
-	circle.outer_radius = 3.05
+	circle.inner_radius = f.center_circle_radius - 0.05
+	circle.outer_radius = f.center_circle_radius + 0.05
 	circle.rings = 48
 	var circle_node := _mesh(circle, Vector3(0.0, 0.0, 0.0), line_mat)
 	circle_node.scale = Vector3(1.0, 0.05, 1.0)
@@ -121,5 +127,5 @@ func _cylinder(radius: float, height: float, pos: Vector3, rot: Vector3, mat: Ma
 
 
 func _on_balance_changed(res: Resource) -> void:
-	if res == null or res == Balance.field:
+	if res == null or res == Balance.field or res == Balance.goalkeeper_common:
 		rebuild()

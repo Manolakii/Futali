@@ -8,6 +8,11 @@ const SCENE := preload("res://scenes/match.tscn")
 
 func test_ai_only_match() -> void:
 	Balance.reload_all()
+	await _match("ACTUAL", func() -> void: pass)
+
+
+func _match(label: String, tweak: Callable) -> void:
+	tweak.call()
 	var scene: Node3D = SCENE.instantiate()
 	add_child_autofree(scene)
 	var field: FieldPlay = scene.get_node("FieldPlay")
@@ -16,15 +21,40 @@ func test_ai_only_match() -> void:
 	field.spawn_players()
 	field.players[0].make_ai()
 	var counts := {}
-	Events.ball_kicked.connect(func(kind: StringName, _p: float, _pos: Vector3) -> void:
-		counts[kind] = counts.get(kind, 0) + 1)
+	var on_count := func(kind: StringName, _p: float, _pos: Vector3) -> void:
+		counts[kind] = counts.get(kind, 0) + 1
+	Events.ball_kicked.connect(on_count)
+	var last_kick := {"kind": &"", "pos": Vector3.ZERO, "keeper_state": -1, "keeper_x": 0.0}
+	var goal_log: Array[String] = []
+	var on_kick := func(kind: StringName, _p: float, pos: Vector3) -> void:
+		if kind == &"keeper":
+			return
+		var side: float = 1.0 if pos.x > 0.0 else -1.0
+		var k: Goalkeeper = field.keepers[1] if side > 0.0 else field.keepers[0]
+		last_kick["kind"] = kind
+		last_kick["pos"] = pos
+		last_kick["keeper_state"] = k.state
+		last_kick["keeper_x"] = absf(k.position.x - side * 15.0)
+	Events.ball_kicked.connect(on_kick)
+	var on_goal := func(goal_side: int) -> void:
+		var pos: Vector3 = last_kick["pos"]
+		var dist: float = Vector2(pos.x, pos.z).distance_to(Vector2(goal_side * 15.0, 0.0))
+		goal_log.append("%s a %.1f m (arquero: estado %d, a %.1f m de la línea)" % [last_kick["kind"], dist, last_kick["keeper_state"], last_kick["keeper_x"]])
+	Events.goal_scored.connect(on_goal)
 	var saves := [0]
-	Events.keeper_saved.connect(func(_o: int, _pos: Vector3) -> void: saves[0] += 1)
+	var on_save := func(_o: int, _pos: Vector3) -> void: saves[0] += 1
+	Events.keeper_saved.connect(on_save)
 	MatchState.rules.time_left = 999.0
-	for i in 90:
+	for i in 180:
 		await wait_seconds(1.0)
 		if MatchState.is_celebrating():
 			MatchState.rules._celebration_elapsed = 99.0
 			MatchState.skip_celebration()
-	gut.p("90 s solo IA → goles %s, atajadas %d, patadas %s" % [str(MatchState.rules.score), saves[0], str(counts)])
+	gut.p(label + " · 180 s solo IA → goles %s, atajadas %d, patadas %s" % [str(MatchState.rules.score), saves[0], str(counts)])
+	for g: String in goal_log:
+		gut.p("    gol: " + g)
+	Events.ball_kicked.disconnect(on_count)
+	Events.ball_kicked.disconnect(on_kick)
+	Events.goal_scored.disconnect(on_goal)
+	Events.keeper_saved.disconnect(on_save)
 	pass_test("sim")

@@ -9,6 +9,7 @@ width = 18.0
 corner_radius = 3.0
 ceiling_height = 6.0
 wall_visual_height = 1.0
+center_circle_radius = 3.0
 goal_width = 6.0
 goal_height = 2.2
 goal_depth = 1.5

@@ -8,6 +8,8 @@ extends Resource
 @export_range(0.0, 6.0, 0.1) var corner_radius: float
 @export_range(2.0, 15.0, 0.5) var ceiling_height: float
 @export_range(0.2, 3.0, 0.1) var wall_visual_height: float
+## En el saque, el rival no puede entrar a este círculo.
+@export_range(0.5, 6.0, 0.1) var center_circle_radius: float
 @export_group("Arcos")
 @export_range(1.0, 10.0, 0.1) var goal_width: float
 @export_range(0.5, 4.0, 0.1) var goal_height: float

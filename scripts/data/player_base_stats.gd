@@ -90,9 +90,9 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var pass_lead_time: float
 @export_group("Pase")
 ## El pase se corrige hasta esto hacia el compañero...
-@export_range(0.0, 90.0, 1.0) var pass_assist_deg: float
+@export_range(0.0, 180.0, 1.0) var pass_assist_deg: float
 ## ...si apuntás a menos de esto de él.
-@export_range(0.0, 120.0, 1.0) var pass_assist_window_deg: float
+@export_range(0.0, 180.0, 1.0) var pass_assist_window_deg: float
 ## En el aire, el pase dobla hacia el compañero como mucho esto (grados por segundo)...
 @export_range(0.0, 180.0, 1.0) var pass_homing_deg_per_s: float
 ## ...durante este tiempo.

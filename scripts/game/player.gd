@@ -486,8 +486,11 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 	var pass_target: Player = null
 	match action:
 		PlayerInput.PASS, LOFTED:
-			# El pase busca al compañero si apuntás más o menos hacia él.
+			# A es pase: va al compañero. Sin mover el stick, siempre; moviéndolo,
+			# salvo que apuntes claramente a otro lado.
 			var targets: Array[Vector2] = _teammate_targets(s)
+			if input.move.length() <= 0.1 and not targets.is_empty():
+				aim = (targets[0] - origin).normalized()
 			var assisted: Vector2 = AimAssist.assist(aim, origin, targets, s.pass_assist_deg, s.pass_assist_window_deg)
 			pass_target = _mate_in_window(aim, origin, s)
 			aim = assisted

@@ -25,6 +25,16 @@ extends Resource
 ## Dónde se ofrece el compañero: metros adelante y al costado del que la lleva.
 @export_range(0.0, 12.0, 0.5) var support_ahead: float
 @export_range(0.0, 8.0, 0.5) var support_side: float
+## Si un compañero está a menos de esto de la pelota suelta, cuenta como que la tenemos.
+@export_range(0.5, 4.0, 0.1) var team_ball_radius: float
+## Un rival con pelota a menos de esto de nuestro arco es peligro: lo presiona aunque no sea el más cercano.
+@export_range(3.0, 25.0, 0.5) var danger_distance: float
+## Al presionar, se para a esto del rival, del lado de nuestro arco.
+@export_range(0.3, 4.0, 0.1) var press_distance: float
+## Al marcar al rival sin pelota, se para a esto de él, del lado de nuestro arco.
+@export_range(0.3, 5.0, 0.1) var mark_distance: float
+## Probabilidad de barrer cuando el rival está cerca de nuestro arco.
+@export_range(0.0, 1.0, 0.05) var danger_tackle_chance: float
 ## Barre si el rival con pelota está más cerca que esto.
 @export_range(0.5, 5.0, 0.1) var tackle_range: float
 ## Probabilidad de barrer cuando puede (por decisión).

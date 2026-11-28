@@ -70,10 +70,14 @@ func reset_for_kickoff(team: int) -> void:
 	var kicker_placed: bool = false
 	for p: Player in players:
 		var spawn: Vector2 = spawn_for(p)
-		if p.team == team and not kicker_placed:
+		var is_kicker: bool = p.team == team and not kicker_placed
+		if is_kicker:
 			spawn = Vector2(-p.attack_side() * Balance.match_settings.kickoff_distance, 0.0)
 			kicker_placed = true
 		p.reset_to(spawn)
+		if is_kicker:
+			# El que saca mira a su propio arco, para elegir a quién dársela.
+			p.facing = Vector2(-p.attack_side(), 0.0)
 	for k: Goalkeeper in keepers:
 		k.reset_position()
 	kickoff_team = team
@@ -237,10 +241,12 @@ func _bodies_vs_keepers(s: PlayerBaseStats) -> void:
 				p.velocity -= n * vn
 
 
-## En el saque, los rivales del que saca se quedan en su mitad un ratito.
+## En el saque, los rivales del que saca se quedan en su mitad y fuera del
+## círculo central hasta que se saque.
 func _apply_kickoff_lock(s: PlayerBaseStats) -> void:
-	if kickoff_lock_left <= 0.0:
+	if kickoff_lock_left <= 0.0 and not kickoff_pending:
 		return
+	var radius: float = Balance.field.center_circle_radius + s.body_radius
 	for p: Player in players:
 		if p.team == kickoff_team:
 			continue
@@ -250,6 +256,10 @@ func _apply_kickoff_lock(s: PlayerBaseStats) -> void:
 			p.position.x = minf(p.position.x, limit)
 		else:
 			p.position.x = maxf(p.position.x, limit)
+		var g: Vector2 = p.ground_position()
+		if g.length() < radius:
+			var out: Vector2 = (g.normalized() if g.length() > 0.01 else Vector2(-p.attack_side(), 0.0)) * radius
+			p.position = Vector3(out.x, 0.0, out.y)
 
 
 func _resolve_pushes(s: PlayerBaseStats) -> void:
@@ -382,7 +392,7 @@ func _update_control(delta: float, s: PlayerBaseStats) -> void:
 	for p: Player in players:
 		if not p.can_control_ball() or bs.height > s.dribble_max_height:
 			continue
-		if kickoff_pending and (p.team == kickoff_team or kickoff_lock_left > 0.0):
+		if kickoff_pending:
 			continue # En el saque: el que saca la tiene que patear; el rival espera.
 		if bs.position.distance_to(p.ground_position()) > touch_radius:
 			continue

@@ -126,20 +126,57 @@ func _decide(_delta: float) -> void:
 		_sprint = true
 		return
 
-	if carrier != null and carrier.team == player.team:
-		# Un compañero la tiene: me ofrezco en el lugar más libre adelante suyo.
-		var spot := AiLogic.best_support_spot(carrier.ground_position(), me, attack, rival_pos, s.pass_lane_width, hl, f.width * 0.5, Balance.goalkeeper_common.area_length + 0.5)
+	# ¿La tiene mi equipo? La lleva un compañero, o está suelta pero pegada a un
+	# compañero (cuando conduce, la pelota a veces se le aleja un poquito).
+	var mate_carrier: Player = carrier if carrier != null and carrier.team == player.team else null
+	if carrier == null:
+		for m: Player in mates:
+			if m != player and m.ground_position().distance_to(ball_pos) < s.team_ball_radius:
+				mate_carrier = m
+	if mate_carrier != null:
+		# Me ofrezco en el lugar más libre adelante suyo, lejos de él.
+		var gk: GoalkeeperCommon = Balance.goalkeeper_common
+		var spot := AiLogic.best_support_spot(mate_carrier.ground_position(), me, attack, rival_pos, s.pass_lane_width, hl, f.width * 0.5, gk.area_length + 0.5, gk.area_width * 0.5)
 		_go_to(spot, s)
-	elif i_chase:
-		var target: Vector2 = AiLogic.intercept_point(ball_pos, ball.state.velocity, me, Balance.player_base.run_speed)
-		if carrier != null and me.distance_to(carrier.ground_position()) < s.tackle_range and _rng.randf() < s.tackle_chance:
-			_press(PlayerInput.TACKLE, carrier.ground_position() - me)
+		# En sprint, para despegarse del que la lleva (corre igual de rápido que él).
+		_sprint = me.distance_to(spot) > 1.5 and player.stamina_ratio() > 0.25
+		return
+
+	# --- Defender ---
+	if carrier != null:
+		var c: Vector2 = carrier.ground_position()
+		var danger: bool = c.distance_to(own_goal) < s.danger_distance
+		var mate_pressing: bool = false
+		for m: Player in mates:
+			if m != player and m.ground_position().distance_to(c) < s.press_distance + 0.8:
+				mate_pressing = true
+		if i_chase or (danger and not mate_pressing):
+			# Presiono al que la lleva: me paro entre él y nuestro arco, y barro.
+			var goal_side: Vector2 = c + (own_goal - c).normalized() * s.press_distance
+			var chance: float = s.danger_tackle_chance if danger else s.tackle_chance
+			if me.distance_to(c) < s.tackle_range and _rng.randf() < chance:
+				_press(PlayerInput.TACKLE, c - me)
+				return
+			_go_to(goal_side, s)
+			_sprint = danger or me.distance_to(goal_side) > s.sprint_distance
 			return
-		_go_to(target, s)
+		# Mi compañero ya presiona: marco al otro rival para cortar el pase.
+		var other: Player = null
+		for r: Player in rivals:
+			if r != carrier:
+				other = r
+		if other != null:
+			var o: Vector2 = other.ground_position()
+			_go_to(o + (own_goal - o).normalized() * s.mark_distance, s)
+		else:
+			_go_to(AiLogic.cover_spot(c, own_goal, 0.4), s)
+		return
+
+	# Pelota suelta: el más cercano va; el otro cubre.
+	if i_chase:
+		_go_to(AiLogic.intercept_point(ball_pos, ball.state.velocity, me, Balance.player_base.run_speed), s)
 	else:
-		# El otro cubre entre la pelota y el arco.
-		var fraction: float = 0.45 if carrier != null else 0.6
-		_go_to(AiLogic.cover_spot(ball_pos, own_goal, fraction), s)
+		_go_to(AiLogic.cover_spot(ball_pos, own_goal, 0.6), s)
 
 
 func _with_ball(me: Vector2, ball_pos: Vector2, mates: Array[Player], rival_pos: Array[Vector2], goal_x: float, attack: float, s: AiSettings, f: FieldSettings) -> void:
