@@ -79,3 +79,17 @@ func test_without_golden_goal_tie_ends() -> void:
 	r.start(60.0, 0, false)
 	assert_eq(r.tick(61.0), MatchRules.EV_FINISHED)
 	assert_eq(r.winner, -1, "empate")
+
+
+func test_goal_target_mode() -> void:
+	r.start(0.0, 0, true, 3)
+	assert_eq(r.clock_text(), "A 3 goles")
+	assert_eq(r.tick(500.0), 0, "sin reloj")
+	for i in 2:
+		r.register_goal(1, 0.0)
+		r.tick(0.01)
+	assert_true(r.is_playing())
+	r.register_goal(1, 2.5)
+	var ev: int = r.tick(3.0)
+	assert_true((ev & MatchRules.EV_FINISHED) != 0, "llegó a 3")
+	assert_eq(r.winner, 1)
