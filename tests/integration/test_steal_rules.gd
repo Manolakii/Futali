@@ -18,6 +18,12 @@ func before_each() -> void:
 	field = scene.get_node("FieldPlay")
 	ball = scene.get_node("Ball")
 	await wait_physics_frames(2)
+	# Sin candado de saque ni arqueros: acá se prueban otras cosas.
+	field.kickoff_lock_left = 0.0
+	for k: Goalkeeper in field.keepers:
+		k.set_physics_process(false)
+		k.position = Vector3(k.side * 20.0, 0.0, 0.0)
+	ball.reset_to_center()
 	p1 = field.players[0]
 	p2 = field.players[1]
 	for i in range(2, field.players.size()):

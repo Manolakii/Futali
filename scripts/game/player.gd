@@ -150,6 +150,19 @@ func register_tackle_hit(stop: bool) -> void:
 		velocity = Vector2.ZERO
 
 
+## Lo pone en `spot`, quieto y parado, mirando hacia el arco rival (para el saque).
+func reset_to(spot: Vector2) -> void:
+	position = Vector3(spot.x, 0.0, spot.y)
+	velocity = Vector2.ZERO
+	_push_velocity = Vector2.ZERO
+	facing = Vector2(attack_side(), 0.0)
+	state = State.NORMAL
+	_stagger_left = 0.0
+	_charging = false
+	_charge_time = 0.0
+	_buffered_action = &""
+
+
 func start_push_cooldown() -> void:
 	_push_cooldown_left = Balance.player_base.push_cooldown
 
@@ -289,7 +302,7 @@ func _update_shot_button(delta: float, s: PlayerBaseStats) -> void:
 
 
 func _ball_close(s: PlayerBaseStats) -> bool:
-	if ball == null:
+	if ball == null or ball.is_held():
 		return false
 	return ball.state.position.distance_to(ground_position()) <= s.dribble_control_radius \
 		and ball.state.height <= s.kick_max_height
@@ -302,7 +315,7 @@ func _buffer_action(action: StringName, charge: float, s: PlayerBaseStats) -> vo
 
 
 func _can_kick(s: PlayerBaseStats) -> bool:
-	if ball == null:
+	if ball == null or ball.is_held():
 		return false
 	var dist: float = ball.state.position.distance_to(ground_position())
 	return dist <= s.kick_reach and ball.state.height <= s.kick_max_height

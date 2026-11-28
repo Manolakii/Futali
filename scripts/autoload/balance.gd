@@ -6,11 +6,18 @@ const BALL_PATH := "res://data/ball.tres"
 const FIELD_PATH := "res://data/field.tres"
 const PLAYER_BASE_PATH := "res://data/player_base.tres"
 const FEEL_PATH := "res://data/feel.tres"
+const MATCH_PATH := "res://data/match.tres"
+const GOALKEEPER_PATH := "res://data/goalkeepers/basic.tres"
+const GOALKEEPER_COMMON_PATH := "res://data/goalkeeper_common.tres"
 
 var ball: BallSettings
 var field: FieldSettings
 var player_base: PlayerBaseStats
 var feel: FeelSettings
+var match_settings: MatchSettings
+## Fase 3: un arquero igual para los dos arcos.
+var goalkeeper: GoalkeeperStats
+var goalkeeper_common: GoalkeeperCommon
 
 
 func _init() -> void:
@@ -23,11 +30,17 @@ func reload_all() -> void:
 	field = _load(FIELD_PATH) as FieldSettings
 	player_base = _load(PLAYER_BASE_PATH) as PlayerBaseStats
 	feel = _load(FEEL_PATH) as FeelSettings
+	match_settings = _load(MATCH_PATH) as MatchSettings
+	goalkeeper = _load(GOALKEEPER_PATH) as GoalkeeperStats
+	goalkeeper_common = _load(GOALKEEPER_COMMON_PATH) as GoalkeeperCommon
 
 
 ## Guarda los números actuales en data/. Solo anda corriendo desde el editor.
 func save_all() -> Error:
-	var pairs: Array = [[ball, BALL_PATH], [field, FIELD_PATH], [player_base, PLAYER_BASE_PATH], [feel, FEEL_PATH]]
+	var pairs: Array = [
+		[ball, BALL_PATH], [field, FIELD_PATH], [player_base, PLAYER_BASE_PATH], [feel, FEEL_PATH],
+		[match_settings, MATCH_PATH], [goalkeeper, GOALKEEPER_PATH], [goalkeeper_common, GOALKEEPER_COMMON_PATH],
+	]
 	for pair: Array in pairs:
 		var err: Error = ResourceSaver.save(pair[0] as Resource, pair[1] as String)
 		if err != OK:

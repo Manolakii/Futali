@@ -17,6 +17,12 @@ func before_each() -> void:
 	field = scene.get_node("FieldPlay")
 	ball = scene.get_node("Ball")
 	await wait_physics_frames(2)
+	# Sin candado de saque ni arqueros: acá se prueban otras cosas.
+	field.kickoff_lock_left = 0.0
+	for k: Goalkeeper in field.keepers:
+		k.set_physics_process(false)
+		k.position = Vector3(k.side * 20.0, 0.0, 0.0)
+	ball.reset_to_center()
 	player = field.players[0]
 	# Las cápsulas quietas lejos, para que no molesten.
 	for i in range(1, field.players.size()):
@@ -75,14 +81,17 @@ func test_lob_goes_up() -> void:
 	assert_gt(ball.state.height, 0.5, "el globo se levantó")
 
 
-func test_goal_resets_ball() -> void:
+func test_goal_scores_and_kicks_off() -> void:
 	watch_signals(Events)
 	ball.state.position = Vector2(12.0, 0.0)
 	ball.state.velocity = Vector2(25.0, 0.0)
+	ball.last_player = player
 	await wait_seconds(0.5)
 	assert_signal_emitted(Events, "goal_scored")
-	await wait_seconds(Balance.field.goal_reset_delay + 0.3)
+	assert_eq(MatchState.rules.score, [1, 0], "gol del equipo 0 (ataca a la derecha)")
+	await wait_seconds(Balance.match_settings.celebration_time + 0.3)
 	assert_almost_eq(ball.state.position.length(), 0.0, 0.01, "la pelota volvió al medio")
+	assert_eq(field.kickoff_team, 1, "saca el que recibió el gol")
 
 
 func test_debug_panel_lists_numbers() -> void:

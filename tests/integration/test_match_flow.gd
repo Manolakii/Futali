@@ -1,0 +1,126 @@
+extends GutTest
+## El partido completo en la escena: festejo salteable, fin, gol de oro y revancha.
+## Y el arquero atajando de verdad.
+
+const SCENE := preload("res://scenes/test_pitch.tscn")
+
+var scene: Node3D
+var field: FieldPlay
+var flow: MatchFlow
+var ball: Ball
+
+
+func before_each() -> void:
+	Balance.reload_all()
+	scene = SCENE.instantiate()
+	add_child_autofree(scene)
+	field = scene.get_node("FieldPlay")
+	flow = scene.get_node("MatchFlow")
+	ball = scene.get_node("Ball")
+	await wait_physics_frames(2)
+	# Que los jugadores no molesten.
+	for i in field.players.size():
+		field.players[i].position = Vector3(-6.0 + i * 3.0, 0.0, 8.0)
+
+
+func after_each() -> void:
+	Engine.time_scale = 1.0
+
+
+func _press_any_button() -> void:
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = JOY_BUTTON_A
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+	var up := InputEventJoypadButton.new()
+	up.button_index = JOY_BUTTON_A
+	up.pressed = false
+	Input.parse_input_event(up)
+	Input.flush_buffered_events()
+
+
+func _score_in_right_goal() -> void:
+	for k: Goalkeeper in field.keepers:
+		k.set_physics_process(false)
+		k.position = Vector3(k.side * 20.0, 0.0, 0.0)
+	ball.state.position = Vector2(13.0, 0.0)
+	ball.state.velocity = Vector2(25.0, 0.0)
+	await wait_seconds(0.3)
+
+
+func test_match_starts_with_kickoff() -> void:
+	assert_true(MatchState.is_playing())
+	assert_eq(field.kickoff_team, MatchState.rules.kickoff_team)
+	assert_lt(MatchState.rules.time_left, Balance.match_settings.duration_seconds)
+
+
+func test_celebration_can_be_skipped() -> void:
+	await _score_in_right_goal()
+	assert_true(MatchState.is_celebrating())
+	await wait_seconds(Balance.match_settings.celebration_min_time + 0.1)
+	_press_any_button()
+	await wait_physics_frames(2)
+	assert_true(MatchState.is_playing(), "se salteó el festejo")
+	assert_almost_eq(ball.state.position.length(), 0.0, 0.01)
+
+
+func test_time_up_shows_result_and_rematch() -> void:
+	await _score_in_right_goal()
+	MatchState.skip_celebration()
+	MatchState.rules.time_left = 0.05
+	await wait_seconds(Balance.match_settings.celebration_min_time + 0.3)
+	MatchState.skip_celebration()
+	await wait_physics_frames(10)
+	assert_true(MatchState.rules.is_finished())
+	assert_eq(MatchState.rules.winner, 0)
+	assert_true(flow.is_showing_result())
+	await wait_seconds(Balance.match_settings.result_input_delay + 0.1)
+	_press_any_button()
+	await wait_physics_frames(2)
+	assert_true(MatchState.is_playing(), "arrancó la revancha")
+	assert_eq(MatchState.rules.score, [0, 0])
+
+
+func test_golden_goal() -> void:
+	watch_signals(Events)
+	MatchState.rules.time_left = 0.05
+	await wait_physics_frames(5)
+	assert_signal_emitted(Events, "golden_goal_started")
+	assert_true(MatchState.rules.golden_goal)
+	await _score_in_right_goal()
+	await wait_seconds(Balance.match_settings.celebration_time + 0.2)
+	assert_true(MatchState.rules.is_finished(), "el gol de oro termina el partido")
+	assert_eq(MatchState.rules.winner, 0)
+
+
+func test_keeper_catches_soft_shot() -> void:
+	watch_signals(Events)
+	ball.state.position = Vector2(6.0, 0.0)
+	ball.state.velocity = Vector2(15.0, 0.0)
+	await wait_seconds(0.8)
+	assert_signal_emitted(Events, "keeper_saved")
+	assert_true(ball.is_held(), "la atrapó")
+	assert_eq(MatchState.rules.score, [0, 0])
+	await wait_seconds(Balance.goalkeeper_common.hold_time + 0.2)
+	assert_false(ball.is_held(), "y sacó")
+
+
+func test_keeper_rebounds_cannon() -> void:
+	watch_signals(Events)
+	ball.state.position = Vector2(5.0, 0.0)
+	ball.state.velocity = Vector2(33.0, 0.0)
+	await wait_seconds(0.5)
+	assert_signal_emitted(Events, "keeper_saved")
+	var params: Array = get_signal_parameters(Events, "keeper_saved")
+	assert_eq(params[0], GoalkeeperLogic.Save.REBOUND, "a más de 30 m/s rebota al frente")
+	assert_lt(ball.state.velocity.x, 0.0, "rebotó al frente")
+	assert_eq(MatchState.rules.score, [0, 0])
+
+
+func test_close_fast_corner_shot_beats_keeper() -> void:
+	# Tiro fuerte, de cerca y bien al palo: no llega.
+	ball.state.position = Vector2(9.0, -2.0)
+	ball.state.velocity = Vector2(6.0, 4.2).normalized() * 30.0
+	await wait_seconds(0.6)
+	assert_eq(MatchState.rules.score, [1, 0])

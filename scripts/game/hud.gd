@@ -1,20 +1,36 @@
 class_name Hud
 extends CanvasLayer
-## HUD de prueba: barras de stamina y carga arriba de cada jugador, cartel de gol,
-## ayuda de controles y datos rápidos.
+## HUD del partido: marcador y reloj arriba, cartel de gol, cartel de gol de oro,
+## pantalla de resultado, barras de stamina y carga arriba de cada jugador,
+## ayuda de controles y datos de debug.
 
 @export var field_play: FieldPlay
 @export var ball: Ball
 @export var camera: Camera3D
 
-const GOAL_LINES: Array[String] = [
-	"¡GOOOOL!\n(contra nadie, pero gol al fin)",
-	"¡ADENTRO!\nLa pelota vuelve al medio, vos quedate ahí.",
-	"¡GOLAZO!\nEl arquero todavía no existe, pero igual.",
+const TEAM_NAMES: Array[String] = ["Equipo Champaka", "Equipo Pipo"]
+const GOAL_SUBLINES: Array[String] = [
+	"Que lo vea la hinchada alienígena.",
+	"Eso se patea así, mirá y aprendé.",
+	"El arquero todavía la está buscando.",
+	"Golazo de barrio, de los que se cuentan.",
 ]
+const OWN_GOAL_SUBLINES: Array[String] = [
+	"Se la hizo solito, con amor.",
+	"Un abrazo para el rival, ¿no?",
+	"Fue sin querer queriendo.",
+]
+const SAVE_LINES: Array[String] = ["¡Atajada!", "¡Manos de hongo!", "¡No pasa nada!", "¡Paradón!"]
 
-var _goal_label: Label
-var _goal_left: float = 0.0
+var _score_label: Label
+var _clock_label: Label
+var _center_label: Label
+var _center_left: float = 0.0
+var _hint_label: Label
+var _save_label: Label
+var _save_left: float = 0.0
+var _result_panel: PanelContainer
+var _result_label: Label
 var _info: Label
 ## Por jugador: [etiqueta, barra de stamina, barra de carga].
 var _tags: Dictionary[Player, Array] = {}
@@ -22,13 +38,25 @@ var _tags: Dictionary[Player, Array] = {}
 
 func _ready() -> void:
 	_build()
-	Events.goal_scored.connect(_on_goal_scored)
+	Events.score_changed.connect(_on_score_changed)
+	Events.goal_celebration_started.connect(_on_goal_celebration_started)
+	Events.goal_celebration_finished.connect(_on_goal_celebration_finished)
+	Events.golden_goal_started.connect(_on_golden_goal_started)
+	Events.match_started.connect(_on_match_started)
+	Events.match_finished.connect(_on_match_finished)
+	Events.keeper_saved.connect(_on_keeper_saved)
 
 
 func _process(delta: float) -> void:
-	if _goal_left > 0.0:
-		_goal_left -= delta
-		_goal_label.visible = _goal_left > 0.0
+	if _center_left > 0.0:
+		_center_left -= delta
+		_center_label.visible = _center_left > 0.0
+	if _save_left > 0.0:
+		_save_left -= delta
+		_save_label.visible = _save_left > 0.0
+	_clock_label.text = "¡GOL DE ORO!" if MatchState.rules.golden_goal else MatchState.rules.clock_text()
+	_clock_label.modulate = Color(1.0, 0.85, 0.2) if MatchState.rules.golden_goal else Color.WHITE
+
 	if field_play == null or camera == null:
 		return
 	_sync_tags()
@@ -49,9 +77,75 @@ func _process(delta: float) -> void:
 		charge_bar.modulate = Color(1.0, 0.3, 0.3) if p.is_overcharged() else Color.WHITE
 
 	if ball != null:
-		var holder: String = "P%d" % (field_play.controller.player_index + 1) if field_play.controller != null else "nadie"
+		var holder: String = "nadie"
+		if ball.is_held():
+			holder = "el arquero"
+		elif field_play.controller != null:
+			holder = "P%d" % (field_play.controller.player_index + 1)
 		_info.text = "FPS: %d   ·   Pelota: %.1f m/s, altura %.2f m   ·   La tiene: %s" % [
 			Engine.get_frames_per_second(), ball.speed(), ball.state.height, holder]
+
+
+func _show_center(text: String, seconds: float) -> void:
+	_center_label.text = text
+	_center_label.visible = true
+	_center_left = seconds
+
+
+func _on_score_changed(score: Array[int]) -> void:
+	_score_label.text = "%s  %d  —  %d  %s" % [TEAM_NAMES[0], score[0], score[1], TEAM_NAMES[1]]
+
+
+func _on_match_started() -> void:
+	_result_panel.visible = false
+	_hint_label.visible = false
+	_show_center("¡A jugar!\nSaca el %s" % TEAM_NAMES[MatchState.rules.kickoff_team], 1.5)
+
+
+func _on_goal_celebration_started(team: int, scorer: Node) -> void:
+	var who: String = ""
+	var sub: String = GOAL_SUBLINES[randi() % GOAL_SUBLINES.size()]
+	if scorer is Player:
+		var p := scorer as Player
+		if p.team == team:
+			who = " de P%d" % (p.player_index + 1)
+		else:
+			who = " en contra de P%d" % (p.player_index + 1)
+			sub = OWN_GOAL_SUBLINES[randi() % OWN_GOAL_SUBLINES.size()]
+	var golden: String = "\n¡Y ES GOL DE ORO!" if MatchState.rules.golden_goal else ""
+	_show_center("¡GOOOL%s!\n%s%s" % [who, sub, golden], Balance.match_settings.celebration_time + 0.2)
+	_hint_label.visible = true
+
+
+func _on_goal_celebration_finished(kickoff_team: int) -> void:
+	_hint_label.visible = false
+	_show_center("Saca el %s" % TEAM_NAMES[kickoff_team], 1.0)
+
+
+func _on_golden_goal_started() -> void:
+	_show_center("¡GOL DE ORO!\nEl que la mete, gana. Sin presión.", Balance.match_settings.golden_goal_banner_time)
+
+
+func _on_match_finished(winner: int) -> void:
+	_hint_label.visible = false
+	_center_label.visible = false
+	var score: Array[int] = MatchState.rules.score
+	var title: String
+	if winner < 0:
+		title = "Empate %d a %d\nNadie quiere perder, eh." % [score[0], score[1]]
+	else:
+		var loser: int = 1 - winner
+		title = "¡Ganó el %s!\n%d a %d. El %s pide revancha." % [TEAM_NAMES[winner], score[winner], score[loser], TEAM_NAMES[loser]]
+	_result_label.text = "%s\n\nRevancha: A / Start (Espacio / Enter)" % title
+	_result_panel.visible = true
+
+
+func _on_keeper_saved(outcome: int, _position: Vector3) -> void:
+	_save_label.text = SAVE_LINES[randi() % SAVE_LINES.size()]
+	if outcome == GoalkeeperLogic.Save.REBOUND:
+		_save_label.text += " ¡Ojo el rebote!"
+	_save_label.visible = true
+	_save_left = 1.0
 
 
 ## Crea o borra las etiquetas cuando cambian los jugadores.
@@ -77,27 +171,72 @@ func _sync_tags() -> void:
 		_tags[p] = [label, _make_bar(Color(0.3, 0.9, 0.4)), _make_bar(Color(1.0, 0.8, 0.2))]
 
 
-func _on_goal_scored(_side: int) -> void:
-	_goal_label.text = GOAL_LINES[randi() % GOAL_LINES.size()]
-	_goal_label.visible = true
-	_goal_left = Balance.field.goal_reset_delay
+func _big_label(font_size: int) -> Label:
+	var label := Label.new()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", maxi(4, font_size / 5))
+	return label
 
 
 func _build() -> void:
-	_goal_label = Label.new()
-	_goal_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_goal_label.position.y = 80.0
-	_goal_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_goal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_goal_label.add_theme_font_size_override("font_size", 56)
-	_goal_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_goal_label.add_theme_constant_override("outline_size", 12)
-	_goal_label.visible = false
-	add_child(_goal_label)
+	# Marcador y reloj, arriba al medio.
+	var top := VBoxContainer.new()
+	top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 8)
+	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_child(top)
+	_score_label = _big_label(30)
+	_score_label.text = "%s  0  —  0  %s" % [TEAM_NAMES[0], TEAM_NAMES[1]]
+	top.add_child(_score_label)
+	_clock_label = _big_label(34)
+	top.add_child(_clock_label)
+
+	_center_label = _big_label(54)
+	_center_label.set_anchors_preset(Control.PRESET_CENTER)
+	_center_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_center_label.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_center_label.offset_top = -220.0
+	_center_label.visible = false
+	add_child(_center_label)
+
+	_hint_label = _big_label(20)
+	_hint_label.text = "Apretá cualquier botón para seguir"
+	_hint_label.set_anchors_preset(Control.PRESET_CENTER)
+	_hint_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hint_label.offset_top = 40.0
+	_hint_label.visible = false
+	add_child(_hint_label)
+
+	_save_label = _big_label(34)
+	_save_label.add_theme_color_override("font_color", Color(0.6, 0.95, 1.0))
+	_save_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_save_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_save_label.offset_top = 110.0
+	_save_label.visible = false
+	add_child(_save_label)
+
+	# Pantalla de resultado.
+	_result_panel = PanelContainer.new()
+	_result_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_result_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_result_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.04, 0.05, 0.1, 0.92)
+	bg.set_corner_radius_all(12)
+	bg.content_margin_left = 48.0
+	bg.content_margin_right = 48.0
+	bg.content_margin_top = 32.0
+	bg.content_margin_bottom = 32.0
+	_result_panel.add_theme_stylebox_override("panel", bg)
+	_result_label = _big_label(40)
+	_result_panel.add_child(_result_label)
+	_result_panel.visible = false
+	add_child(_result_panel)
 
 	_info = Label.new()
 	_info.position = Vector2(16.0, 12.0)
-	_info.add_theme_font_size_override("font_size", 18)
+	_info.add_theme_font_size_override("font_size", 16)
 	add_child(_info)
 
 	var help := Label.new()

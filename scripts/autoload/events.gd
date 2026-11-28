@@ -13,6 +13,27 @@ signal player_tackled(position: Vector3)
 ## La pelota entró en el arco de ese lado (-1 izquierda, 1 derecha).
 @warning_ignore("unused_signal")
 signal goal_scored(goal_side: int)
+## El arquero la tocó. `outcome` es un GoalkeeperLogic.Save.
+@warning_ignore("unused_signal")
+signal keeper_saved(outcome: int, position: Vector3)
+## Empezó el partido (o la revancha).
+@warning_ignore("unused_signal")
+signal match_started
+## Cambió el marcador: [goles equipo 0, goles equipo 1].
+@warning_ignore("unused_signal")
+signal score_changed(score: Array[int])
+## Se terminó el tiempo empatados: el próximo gol gana.
+@warning_ignore("unused_signal")
+signal golden_goal_started
+## Gol válido: empieza el festejo. `scorer` es el último jugador que la tocó (puede ser null).
+@warning_ignore("unused_signal")
+signal goal_celebration_started(scoring_team: int, scorer: Node)
+## Terminó el festejo (o se salteó). Saca del medio `kickoff_team`.
+@warning_ignore("unused_signal")
+signal goal_celebration_finished(kickoff_team: int)
+## Terminó el partido. `winner`: 0, 1 o -1 (empate).
+@warning_ignore("unused_signal")
+signal match_finished(winner: int)
 ## La pelota volvió al medio.
 @warning_ignore("unused_signal")
 signal ball_reset

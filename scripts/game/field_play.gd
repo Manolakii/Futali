@@ -9,6 +9,12 @@ const MAX_PLAYERS := 4
 @export var ball: Ball
 
 var players: Array[Player] = []
+## Los dos arqueros: [el del arco izquierdo (equipo 0), el del derecho (equipo 1)].
+var keepers: Array[Goalkeeper] = []
+## En el saque, el equipo que NO saca no puede pasar la mitad de la cancha
+## mientras dure esto.
+var kickoff_lock_left: float = 0.0
+var kickoff_team: int = -1
 ## Quién lleva la pelota (null = está suelta).
 var controller: Player = null
 ## Las cápsulas quietas rellenan los lugares sin humano.
@@ -28,7 +34,44 @@ func _ready() -> void:
 	Events.ball_kicked.connect(_on_ball_kicked)
 	Events.ball_reset.connect(_on_ball_reset)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	spawn_keepers()
 	spawn_players()
+
+
+## Un arquero en cada arco. El equipo 0 ataca hacia la derecha, así que defiende el izquierdo.
+func spawn_keepers() -> void:
+	for k: Goalkeeper in keepers:
+		remove_child(k)
+		k.queue_free()
+	keepers.clear()
+	for team in 2:
+		var k := Goalkeeper.new()
+		k.name = "Arquero%d" % (team + 1)
+		k.team = team
+		k.side = -1.0 if team == 0 else 1.0
+		k.ball = ball
+		k.field_play = self
+		add_child(k)
+		keepers.append(k)
+
+
+## Saque del medio: todos a su lugar, la pelota al centro y el que saca, al lado.
+func reset_for_kickoff(team: int) -> void:
+	controller = null
+	tackle_carrier = null
+	ball.reset_to_center()
+	var spawns: PackedVector2Array = Balance.field.spawn_points
+	var kicker_placed: bool = false
+	for p: Player in players:
+		var spawn: Vector2 = spawns[p.player_index] if p.player_index < spawns.size() else Vector2.ZERO
+		if p.team == team and not kicker_placed:
+			spawn = Vector2(-p.attack_side() * Balance.match_settings.kickoff_distance, 0.0)
+			kicker_placed = true
+		p.reset_to(spawn)
+	for k: Goalkeeper in keepers:
+		k.reset_position()
+	kickoff_team = team
+	kickoff_lock_left = Balance.match_settings.kickoff_lock_time
 
 
 func human_count() -> int:
@@ -77,9 +120,17 @@ func _physics_process(delta: float) -> void:
 	if ball == null:
 		return
 	var s: PlayerBaseStats = Balance.player_base
+	kickoff_lock_left -= delta
 	_separate_players(s)
+	_bodies_vs_keepers(s)
+	_apply_kickoff_lock(s)
 	_resolve_pushes(s)
 	_resolve_tackles(s)
+	if ball.is_held():
+		# La tiene el arquero: nadie se la puede sacar.
+		controller = null
+		tackle_carrier = null
+		return
 	_ball_vs_bodies(s)
 	_carry_tackled_ball(s)
 	_update_control(delta, s)
@@ -116,6 +167,38 @@ func _separate_players(s: PlayerBaseStats) -> void:
 				b.velocity += n * closing * 0.5
 
 
+## A los arqueros no se los puede mover: el jugador rebota contra ellos.
+func _bodies_vs_keepers(s: PlayerBaseStats) -> void:
+	for k: Goalkeeper in keepers:
+		var kp: Vector2 = k.ground_position()
+		for p: Player in players:
+			var d: Vector2 = p.ground_position() - kp
+			var min_d: float = s.body_radius + k.stats.body_radius
+			if d.length() >= min_d:
+				continue
+			var n: Vector2 = d.normalized() if d.length() > 0.001 else Vector2(-k.side, 0.0)
+			var out: Vector2 = kp + n * min_d
+			p.position = Vector3(out.x, 0.0, out.y)
+			var vn: float = p.velocity.dot(n)
+			if vn < 0.0:
+				p.velocity -= n * vn
+
+
+## En el saque, los rivales del que saca se quedan en su mitad un ratito.
+func _apply_kickoff_lock(s: PlayerBaseStats) -> void:
+	if kickoff_lock_left <= 0.0:
+		return
+	for p: Player in players:
+		if p.team == kickoff_team:
+			continue
+		# Su mitad es la contraria a la que ataca.
+		var limit: float = -p.attack_side() * s.body_radius
+		if p.attack_side() > 0.0:
+			p.position.x = minf(p.position.x, limit)
+		else:
+			p.position.x = maxf(p.position.x, limit)
+
+
 func _resolve_pushes(s: PlayerBaseStats) -> void:
 	for p: Player in players:
 		if not p.push_requested:
@@ -150,7 +233,7 @@ func _resolve_tackles(s: PlayerBaseStats) -> void:
 			continue
 		var foot: Vector2 = p.ground_position() + p.slide_direction * s.body_radius
 		var ball_dist: float = foot.distance_to(ball.state.position)
-		var ball_hit: bool = ball.state.height <= s.kick_max_height and ball_dist <= s.tackle_foot_radius + b.radius
+		var ball_hit: bool = not ball.is_held() and ball.state.height <= s.kick_max_height and ball_dist <= s.tackle_foot_radius + b.radius
 		var victims: Array[Player] = []
 		var victim_hit: Array[bool] = []
 		var victim_dist: Array[float] = []
@@ -169,6 +252,7 @@ func _resolve_tackles(s: PlayerBaseStats) -> void:
 			p.register_tackle_hit(false)
 			controller = null
 			tackle_carrier = p
+			ball.mark_touch(p)
 		elif hit >= 0:
 			# Toca primero al jugador: lo voltea y la pelota queda suelta.
 			var victim: Player = victims[hit]
@@ -266,6 +350,7 @@ func _update_control(delta: float, s: PlayerBaseStats) -> void:
 				_set_controller(_pick_winner(rivals, s), true)
 
 	if controller != null:
+		ball.mark_touch(controller)
 		_apply_dribble(controller, delta, s)
 
 

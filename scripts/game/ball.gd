@@ -4,10 +4,15 @@ extends Node3D
 ## y se avisan los eventos (rebotes, goles).
 
 var state := BallPhysics.BallState.new()
+## El último que la pateó o la tocó (jugador o arquero).
 var last_kicker: Node = null
+## El último jugador de campo que la tocó (para saber de quién fue el gol).
+var last_player: Node = null
+## Quién la tiene en las manos (el arquero), o null.
+var holder: Node = null
 
+## Ya entró: no vuelve a avisar el gol hasta que vuelva al medio.
 var _goal_pending: bool = false
-var _reset_left: float = 0.0
 var _mesh: MeshInstance3D
 var _shadow: MeshInstance3D
 var _shadow_material: StandardMaterial3D
@@ -26,10 +31,39 @@ func _ready() -> void:
 
 
 func kick(velocity: Vector2, lift: float, kicker: Node) -> void:
+	holder = null
 	state.velocity = velocity
 	if lift > 0.0:
 		state.vertical_speed = lift
-	last_kicker = kicker
+	mark_touch(kicker)
+
+
+## Anota quién la tocó último.
+func mark_touch(toucher: Node) -> void:
+	last_kicker = toucher
+	if toucher is Player:
+		last_player = toucher
+
+
+## El arquero la agarra: queda quieta en sus manos hasta que la suelte.
+func hold(by: Node) -> void:
+	holder = by
+	state.velocity = Vector2.ZERO
+	state.vertical_speed = 0.0
+	_trail.clear()
+	mark_touch(by)
+
+
+func release() -> void:
+	holder = null
+
+
+func is_held() -> bool:
+	return holder != null and is_instance_valid(holder)
+
+
+func is_in_goal() -> bool:
+	return _goal_pending
 
 
 func reset_to_center() -> void:
@@ -37,6 +71,8 @@ func reset_to_center() -> void:
 	_goal_pending = false
 	_trail.clear()
 	last_kicker = null
+	last_player = null
+	holder = null
 	_update_visuals(0.0)
 	Events.ball_reset.emit()
 
@@ -52,6 +88,12 @@ func get_center() -> Vector3:
 func _physics_process(delta: float) -> void:
 	var b: BallSettings = Balance.ball
 	var before := state.position
+	if is_held():
+		var hold_point: Vector3 = holder.call("hold_point")
+		state.position = Vector2(hold_point.x, hold_point.z)
+		state.height = hold_point.y
+		_update_visuals(state.position.distance_to(before))
+		return
 	var r := BallPhysics.step(state, delta, b, Balance.field)
 
 	if r.wall_impact > Balance.feel.wall_fx_min_impact:
@@ -60,13 +102,7 @@ func _physics_process(delta: float) -> void:
 
 	if r.goal_side != 0 and not _goal_pending:
 		_goal_pending = true
-		_reset_left = Balance.field.goal_reset_delay
 		Events.goal_scored.emit(r.goal_side)
-	if _goal_pending:
-		_reset_left -= delta
-		if _reset_left <= 0.0:
-			reset_to_center()
-			return
 
 	_update_visuals(state.position.distance_to(before))
 

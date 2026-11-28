@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/game/test_pitch.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/game/pitch.gd" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/game/feel_fx.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/game/hud.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/debug/debug_panel.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/game/match_flow.gd" id="9"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -37,6 +38,11 @@ script = ExtResource("3")
 [node name="FieldPlay" type="Node3D" parent="." node_paths=PackedStringArray("ball")]
 script = ExtResource("4")
 ball = NodePath("../Ball")
+
+[node name="MatchFlow" type="Node" parent="." node_paths=PackedStringArray("ball", "field_play")]
+script = ExtResource("9")
+ball = NodePath("../Ball")
+field_play = NodePath("../FieldPlay")
 
 [node name="Camera" type="Camera3D" parent="."]
 current = true
