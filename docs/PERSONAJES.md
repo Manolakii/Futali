@@ -30,8 +30,9 @@ Marcas: **[decidido]** viene de lo que charlamos; **[propuesta]** es un número 
 | Globo | 12 m/s horizontal + 9 m/s hacia arriba | |
 | Tiro colocado | 17 m/s horizontal + 6,5 m/s hacia arriba | Más ayuda al apuntar (×1,5). |
 | Peso | 1,0 | Solo desempata pelotas divididas, y pesa poco (ver abajo). |
-| Barrida: distancia | 3,5 m | |
-| Barrida: si erra, queda clavado | 0,45 s | Para que no se barra sin parar. |
+| Barrida: distancia | 2,8 m | Era 3,5 m; se achicó probando (ver `DECISIONES.md`). |
+| Barrida: si erra, queda clavado | 0,6 s | Para que no se barra sin parar. |
+| Barrida: si toca algo, tarda en levantarse | 0,4 s | La barrida es sólida: no se levanta al toque. |
 | Tiempo en el piso al caer | 0,6 s | |
 | Invulnerable al levantarse | 0,4 s | Para que no lo volteen dos veces seguidas. |
 | Ayuda al apuntar (joystick) | 8° | Corrige hacia el arco o el compañero. |
@@ -43,9 +44,9 @@ Marcas: **[decidido]** viene de lo que charlamos; **[propuesta]** es un número 
 
 Para sacarle la pelota a un rival hay tres formas, y ninguna depende del peso:
 
-1. **Tocar la pelota antes que él.** Como la pelota va un poquito adelante del que conduce (ver GDD, "Conducción"), si te metés en el camino y la tocás, es tuya.
+1. ~~**Tocar la pelota antes que él.**~~ *(Reemplazado el 2026-11-28: al que la lleva no se la sacan tocándola, solo barriendo. Tocarla sí sirve con la pelota suelta o en un pase. Ver `DECISIONES.md`.)*
 2. **Tapar el pase o el tiro.** Si la pelota te pega en el cuerpo, rebota o queda para vos.
-3. **Barrer.** La barrida que toca primero la pelota la roba sin voltear a nadie. La que toca primero al jugador lo voltea (0,6 s en el piso), y la pelota queda suelta.
+3. **Barrer.** La barrida que toca primero la pelota se la lleva puesta hasta el final y la deja en disputa, sin voltear a nadie *(cambiado el 2026-11-28)*. La que toca primero al jugador lo voltea (0,6 s en el piso), y la pelota queda suelta.
 
 **Chocarse con el cuerpo no roba la pelota.** Si empujás al que la lleva, se tambalea un poquito (0,15 s, frena a la mitad), pero sigue con la pelota.
 

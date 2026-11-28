@@ -99,7 +99,8 @@ El que juega con teclado no usa mouse para apuntar, así todos juegan igual [pro
 ### Choques y robos
 
 - Se puede chocar, empujar y barrer, sin faltas [asumido].
-- **El peso influye poco: gana el que llega a la pelota** [decidido]. Para robar hay que tocar la pelota antes, tapar el pase o el tiro, o barrer. Chocar con el cuerpo al que la lleva no se la saca.
+- **El peso influye poco: gana el que llega a la pelota** [decidido]. Para robar hay que tapar el pase o el tiro, o barrer. Chocar con el cuerpo al que la lleva no se la saca.
+- **El que lleva la pelota tiene mucho control** [decidido 2026-11-28]: tocándosela no se la sacás, solo barriendo. La barrida es sólida: se lleva la pelota puesta y la deja en disputa, y el que barre tarda en levantarse.
 - **El choque importa en la pelota dividida**, cuando está suelta y la buscan dos o más [decidido].
 - Solo la barrida que toca primero al jugador lo voltea. El que cae queda tirado **menos de 1 segundo** (0,6 s) y se levanta solo [asumido].
 - El que hace la barrida queda clavado un momento si erra, para que no se pueda barrer sin parar [propuesta].

@@ -125,3 +125,18 @@ Cómo se anota:
 - **Empujón (A sin pelota cerca):** al rival más cercano a menos de 1,4 m, dentro de un cono de 70° adelante. Lo corre unos 0,7 m y no lo voltea. Se puede usar cada 0,5 s.
 - **Barrida que voltea:** hitstop de 70 ms, sacudida y chispas blancas.
 - **El que está en el piso** no toca la pelota: le pasa por arriba.
+
+## 2026-11-28 — Ajustes después de probar la Fase 2
+
+### Decidido
+
+- **El que lleva la pelota tiene mucho control:** al que la lleva no se la sacan tocándola, solo barriendo. *(Reemplaza "tocar la pelota antes que él" de la regla de robos.)* Tocarla sí sirve con la pelota suelta, en un pase o en un tiro.
+- **La barrida llega un poco menos.**
+- **La barrida es sólida:** si toca primero la pelota, se la lleva puesta hasta el final del deslizamiento y la deja en disputa. El que barrió no se levanta al toque.
+
+### Asumido
+
+- **Barrida:** 2,8 m (antes 3,5). Al final suelta la pelota adelante a 4 m/s. El que barrió tarda 0,4 s en levantarse si tocó algo, y 0,6 s si erró (antes 0,45 s).
+- **Si la barrida toca primero al jugador,** lo voltea igual que antes, y el que barrió frena ahí y también tarda 0,4 s en levantarse.
+- **Mientras la barrida lleva la pelota,** la pelota no es de nadie.
+- **El robo tocándola quedó apagado**, no borrado: se puede volver a prender desde el panel (F1, "Touch Steals Carried Ball") para comparar.
