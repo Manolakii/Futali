@@ -121,7 +121,8 @@ Las ideas de la sección 16 del GDD, **de a una y probando cada una** antes de s
 - [x] Juego aéreo (idea 1½): pase por arriba con R1 + A, y cabezazo, volea y chilena con X por contexto. Pase un poco teledirigido al compañero.
 - [x] Jugador de campo IA para rellenar lugares vacíos (adelantado).
 - [x] ~~Súper tiro con minijuego de timing~~ → reemplazado por **jugadas épicas en cámara lenta** (chilena o bombazo al arco o al palo) (y el del arquero para tapar). Puede valer 2 goles.
-- [ ] Pegar a cualquiera; el equipo que recibe un golpe gana un objeto de TalinortIA. Primeros 3 objetos.
+- [x] Pegar a cualquiera; el equipo que recibe un golpe gana un objeto de TalinortIA. Primeros 3 objetos: esporas, chatarra y lata.
+- [x] Modo práctica (contra el arquero, un rival quieto o uno que presiona).
 - [ ] Amague para esquivar barridas.
 - [ ] Paredes que aturden al rival empujado contra ellas.
 - [ ] Todo exagerado: cámara lenta en el gol, gritos y textos del relator.

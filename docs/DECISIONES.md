@@ -443,3 +443,18 @@ Cómo se anota:
 - **Cómo es:** sin reloj ni final. Los humanos atacan juntos el arco de la derecha, sin compañero IA. Arrancás en tres cuartos de cancha con la pelota al pie, y después de cada gol (festejo incluido) la pelota vuelve a tus pies. R también la devuelve.
 - **Cambiar el rival en vivo:** cruz arriba o abajo del joystick, o F2.
 - **El rival que presiona** solo defiende: presiona y barre como la IA, y si se queda con la pelota te la devuelve con un pase al medio segundo.
+
+## 2026-11-28 — Fase 4½, idea 3: golpes y objetos (Claude Code)
+
+### Asumido (números con F1, sección "Objetos")
+
+- **Pegar a cualquiera** ya andaba: la barrida voltea a cualquier rival, tenga o no la pelota. No cambia la regla de que al que lleva la pelota no se la sacás chocándolo.
+- **Cuándo se gana un objeto:** al que voltean con una barrida le toca uno al azar si su equipo va perdiendo o empatado (lo de empatado se puede apagar). Tenés lugar para uno solo. Tropezar por un objeto no da otro objeto, para que no se encadenen.
+- **Cómo se usa:** LT (gatillo izquierdo) o Q en teclado, hacia donde apuntás o hacia donde mirás. El cartel arriba del jugador muestra el objeto que tiene.
+- **Los 3 objetos:**
+  - **Esporas de Champaka:** una nube de 2,5 m de radio que cae 5 m adelante tuyo y dura 3,5 s. El rival que pasa por ahí queda mareado 1,4 s: va al 55 % de velocidad, no puede hacer sprint y el stick se le tuerce hasta 70°.
+  - **Chatarra de Pipo:** una trampa atrás tuyo que dura 10 s. El primer rival que la pisa queda 0,9 s en el piso y pierde la pelota.
+  - **Lata:** sale para adelante a 18 m/s y rebota hasta 3 veces en las paredes (como mucho 2,5 s). Al rival que le pega lo voltea 0,9 s.
+- **La IA los usa:** la lata, si tiene un rival a menos de 14 m; la chatarra, si la vienen corriendo de atrás; las esporas, si el rival que lleva la pelota está cerca.
+- **Se borran** en el saque del medio y al reiniciar la práctica.
+- **Medición:** en 3 minutos solo de IA se ganaron 28 objetos (12 latas, 8 chatarras, 8 esporas) y hubo 15 goles. Es bastante caos: a confirmar jugando.
