@@ -28,6 +28,7 @@ Marcas: **[decidido]** viene de lo que charlamos; **[propuesta]** es un número 
 | Tiro cargado máximo | 32 m/s | |
 | Tiempo de carga completa | 0,7 s | Pasado 1,0 s, sale alto y torcido. |
 | Globo | 12 m/s horizontal + 9 m/s hacia arriba | |
+| Tiro colocado | 17 m/s horizontal + 6,5 m/s hacia arriba | Más ayuda al apuntar (×1,5). |
 | Peso | 1,0 | Solo desempata pelotas divididas, y pesa poco (ver abajo). |
 | Barrida: distancia | 3,5 m | |
 | Barrida: si erra, queda clavado | 0,45 s | Para que no se barra sin parar. |

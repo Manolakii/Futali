@@ -81,3 +81,19 @@ Cómo se anota:
 - **El efecto en los tiros** (GDD, sección 7) todavía no está: no figura en la lista de la Fase 1.
 - **La escena principal** pasa a ser `scenes/test_pitch.tscn`; se borró la de arranque de la Fase 0.
 - **El panel de debug** guarda en `data/` solo cuando se juega desde el editor.
+
+## 2026-11-28 — Ajustes después de probar la Fase 1
+
+### Decidido
+
+- **Tiro colocado:** más suave y levantado, para ponerla en un rincón. Se hace con **R1 (RB) + X**.
+- **El tiro solo se carga con la pelota cerca.** Sin pelota no carga nada. Si llegás a la pelota con el botón apretado, empieza a cargar desde cero.
+- **El tiro cargado se tiene que sentir más.**
+
+### Asumido
+
+- **La Habilidad pasa de RB a LB (L1)**, porque RB ahora es para el colocado. *(Reemplaza el mapeo de `GDD.md`, que era una propuesta.)*
+- **Tiro colocado en teclado:** I + Espacio.
+- **Números del colocado:** 17 m/s hacia adelante y 6,5 m/s hacia arriba. Sube hasta unos 1,4 m, así que entra por debajo del travesaño. Tiene 1,5 veces más ayuda al apuntar y no se carga.
+- **"Pelota cerca" para cargar:** a menos de 1,4 m (el radio de conducción) y a menos de 1 m de altura.
+- **Tiro cargado con más golpe:** hitstop de hasta 85 ms (proporcional a la carga, desde el 50 %), más sacudida, chispas doradas al salir, un destello de la pelota y una estela más ancha cuanto más rápido va. Los tiros sin cargar tienen una sacudida chiquita.

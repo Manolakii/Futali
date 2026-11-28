@@ -71,6 +71,7 @@ Fulbito arcade 2 vs 2 en cancha chica y cerrada, con los personajes de TalinortI
 - **Tiro:** fuerte y rasante.
 - **Tiro cargado:** mantenés apretado tiro y sale más fuerte. Si cargás de más, sale alto y torcido [propuesta].
 - **Globo:** tiro alto, para pasar por arriba de un rival o del arquero.
+- **Tiro colocado** [decidido 2026-11-28]: más suave y levantado a media altura, para ponerla en un rincón. Se hace con R1 + Tiro.
 - **Sprint:** correr más rápido, con stamina que se recarga [propuesta].
 - **Barrida / empujón:** sin la pelota, para robarla.
 - **Habilidad:** una por personaje, con cooldown (ver sección 9).
@@ -85,11 +86,12 @@ Con el stick izquierdo (el mismo con el que te movés), con **ayuda automática 
 | --- | --- | --- |
 | Moverse / apuntar | Stick izquierdo | WASD |
 | Pase (con pelota) / empujón (sin pelota) | A | J |
-| Tiro (mantener = cargado) | X | Espacio |
+| Tiro (mantener = cargado; solo carga con la pelota cerca) | X | Espacio |
+| Tiro colocado | RB + X [decidido] | I + Espacio |
 | Globo | Y | K |
 | Barrida | B | L |
 | Sprint | RT (gatillo derecho) | Shift izquierdo |
-| Habilidad | RB | E |
+| Habilidad | LB (antes RB; ver `DECISIONES.md`) | E |
 | Pausa | Start | Esc |
 
 El que juega con teclado no usa mouse para apuntar, así todos juegan igual [propuesta].
