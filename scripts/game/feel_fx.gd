@@ -1,0 +1,85 @@
+class_name FeelFx
+extends Node
+## Reacciona a los eventos con "feel": hitstop, sacudida de cámara y partículas.
+
+@export var camera_rig: CameraRig
+
+var _hitstop_until_usec: int = 0
+
+
+func _ready() -> void:
+	Events.ball_kicked.connect(_on_ball_kicked)
+	Events.ball_hit_wall.connect(_on_ball_hit_wall)
+	Events.goal_scored.connect(_on_goal_scored)
+
+
+func hitstop(duration: float) -> void:
+	if duration <= 0.0:
+		return
+	Engine.time_scale = Balance.feel.hitstop_time_scale
+	_hitstop_until_usec = maxi(_hitstop_until_usec, Time.get_ticks_usec() + int(duration * 1_000_000.0))
+
+
+func shake(amount: float) -> void:
+	if camera_rig != null:
+		camera_rig.add_shake(amount)
+
+
+func _process(_delta: float) -> void:
+	if _hitstop_until_usec > 0 and Time.get_ticks_usec() >= _hitstop_until_usec:
+		_hitstop_until_usec = 0
+		Engine.time_scale = 1.0
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
+func _on_ball_kicked(kind: StringName, power: float, _position: Vector3) -> void:
+	var feel: FeelSettings = Balance.feel
+	if kind == PlayerInput.SHOT and power >= feel.hitstop_min_charge:
+		hitstop(feel.hitstop_charged_shot)
+		shake(feel.shake_charged_shot * power)
+
+
+func _on_ball_hit_wall(pos: Vector3, normal: Vector3, impact: float) -> void:
+	var feel: FeelSettings = Balance.feel
+	if impact >= feel.wall_shake_min_impact:
+		shake(feel.shake_wall_hit)
+	_spawn_wall_particles(pos, normal, impact)
+
+
+func _on_goal_scored(_side: int) -> void:
+	shake(Balance.feel.shake_goal)
+
+
+func _spawn_wall_particles(pos: Vector3, normal: Vector3, impact: float) -> void:
+	var feel: FeelSettings = Balance.feel
+	if feel.wall_particles <= 0:
+		return
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = maxi(2, int(feel.wall_particles * clampf(impact / 20.0, 0.3, 1.5)))
+	p.lifetime = 0.35
+	p.direction = (normal + Vector3.UP * 0.6).normalized()
+	p.spread = 55.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 2.0 + impact * 0.25
+	p.gravity = Vector3(0.0, -12.0, 0.0)
+	p.scale_amount_min = 0.05
+	p.scale_amount_max = 0.1
+	var dot := SphereMesh.new()
+	dot.radius = 1.0
+	dot.height = 2.0
+	dot.radial_segments = 6
+	dot.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.95, 0.75)
+	dot.material = mat
+	p.mesh = dot
+	p.position = pos
+	get_tree().current_scene.add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)

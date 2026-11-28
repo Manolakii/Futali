@@ -1,0 +1,80 @@
+extends GutTest
+## Prueba de humo de la escena de la Fase 1: aprieta teclas de verdad y
+## mira que la cápsula conduzca, patee y que el gol vuelva la pelota al medio.
+
+const SCENE := preload("res://scenes/test_pitch.tscn")
+
+var scene: Node3D
+var player: Player
+var ball: Ball
+
+
+func before_each() -> void:
+	Balance.reload_all()
+	scene = SCENE.instantiate()
+	add_child_autofree(scene)
+	player = scene.get_node("Player")
+	ball = scene.get_node("Ball")
+	await wait_physics_frames(2)
+
+
+func after_each() -> void:
+	for key: Key in [KEY_D, KEY_SPACE, KEY_K]:
+		_key(key, false)
+	Engine.time_scale = 1.0
+
+
+func _key(key: Key, pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = key
+	ev.keycode = key
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+
+
+func test_dribble_carries_ball() -> void:
+	# La cápsula arranca a la izquierda de la pelota; corre a la derecha y se la lleva.
+	_key(KEY_D, true)
+	await wait_seconds(1.2)
+	_key(KEY_D, false)
+	assert_gt(ball.state.position.x, 3.0, "la pelota avanzó con el jugador")
+	assert_lt(ball.state.position.distance_to(player.ground_position()), 1.6, "sigue pegada al pie")
+
+
+func test_shot_is_fast() -> void:
+	_key(KEY_D, true)
+	await wait_seconds(0.6)
+	_key(KEY_SPACE, true)
+	await wait_physics_frames(2)
+	_key(KEY_SPACE, false)
+	await wait_physics_frames(3)
+	_key(KEY_D, false)
+	assert_gt(ball.speed(), 18.0, "el tiro salió fuerte")
+
+
+func test_lob_goes_up() -> void:
+	_key(KEY_D, true)
+	await wait_seconds(0.5)
+	_key(KEY_K, true)
+	await wait_physics_frames(3)
+	_key(KEY_K, false)
+	_key(KEY_D, false)
+	await wait_physics_frames(6)
+	assert_gt(ball.state.height, 0.5, "el globo se levantó")
+
+
+func test_goal_resets_ball() -> void:
+	watch_signals(Events)
+	ball.state.position = Vector2(12.0, 0.0)
+	ball.state.velocity = Vector2(25.0, 0.0)
+	await wait_seconds(0.5)
+	assert_signal_emitted(Events, "goal_scored")
+	await wait_seconds(Balance.field.goal_reset_delay + 0.3)
+	assert_almost_eq(ball.state.position.length(), 0.0, 0.01, "la pelota volvió al medio")
+
+
+func test_debug_panel_lists_numbers() -> void:
+	var panel := scene.get_node("DebugPanel")
+	var content: VBoxContainer = panel.get("_content")
+	assert_gt(content.get_child_count(), 60, "hay una fila por cada número de data/")
