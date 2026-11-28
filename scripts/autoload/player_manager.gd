@@ -10,6 +10,17 @@ const PLAYER_COLORS: Array[Color] = [
 	Color(1.0, 0.85, 0.1),
 ]
 
+## Camisetas de los equipos (GDD, sección 3): 0 = Equipo Champaka (verde hongo),
+## 1 = Equipo Pipo (naranja chatarra).
+const TEAM_COLORS: Array[Color] = [
+	Color(0.36, 0.62, 0.27),
+	Color(0.92, 0.47, 0.12),
+]
+
+
+func team_color(team: int) -> Color:
+	return TEAM_COLORS[clampi(team, 0, TEAM_COLORS.size() - 1)]
+
 
 func color_for(player_index: int) -> Color:
 	return PLAYER_COLORS[clampi(player_index, 0, PLAYER_COLORS.size() - 1)]

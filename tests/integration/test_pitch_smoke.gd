@@ -1,10 +1,11 @@
 extends GutTest
-## Prueba de humo de la escena de la Fase 1: aprieta teclas de verdad y
-## mira que la cápsula conduzca, patee y que el gol vuelva la pelota al medio.
+## Prueba de humo de la escena: aprieta teclas de verdad y mira que la cápsula
+## conduzca, patee y que el gol vuelva la pelota al medio.
 
 const SCENE := preload("res://scenes/test_pitch.tscn")
 
 var scene: Node3D
+var field: FieldPlay
 var player: Player
 var ball: Ball
 
@@ -13,9 +14,14 @@ func before_each() -> void:
 	Balance.reload_all()
 	scene = SCENE.instantiate()
 	add_child_autofree(scene)
-	player = scene.get_node("Player")
+	field = scene.get_node("FieldPlay")
 	ball = scene.get_node("Ball")
 	await wait_physics_frames(2)
+	player = field.players[0]
+	# Las cápsulas quietas lejos, para que no molesten.
+	for i in range(1, field.players.size()):
+		field.players[i].position = Vector3(-12.0 + i, 0.0, 7.0)
+	player.position = Vector3(-3.0, 0.0, 0.0)
 
 
 func after_each() -> void:
@@ -33,13 +39,18 @@ func _key(key: Key, pressed: bool) -> void:
 	Input.flush_buffered_events()
 
 
+func test_keyboard_is_p1_without_joysticks() -> void:
+	assert_true(player.input.use_keyboard)
+	assert_false(player.is_dummy)
+
+
 func test_dribble_carries_ball() -> void:
-	# La cápsula arranca a la izquierda de la pelota; corre a la derecha y se la lleva.
 	_key(KEY_D, true)
 	await wait_seconds(1.2)
 	_key(KEY_D, false)
 	assert_gt(ball.state.position.x, 3.0, "la pelota avanzó con el jugador")
 	assert_lt(ball.state.position.distance_to(player.ground_position()), 1.6, "sigue pegada al pie")
+	assert_eq(field.controller, player)
 
 
 func test_shot_is_fast() -> void:
@@ -81,7 +92,6 @@ func test_debug_panel_lists_numbers() -> void:
 
 
 func test_no_charge_without_ball() -> void:
-	# Lejos de la pelota, mantener el tiro no carga nada.
 	player.position = Vector3(-10.0, 0.0, 5.0)
 	_key(KEY_SPACE, true)
 	await wait_seconds(0.5)
@@ -90,7 +100,6 @@ func test_no_charge_without_ball() -> void:
 
 
 func test_charge_starts_when_reaching_ball() -> void:
-	# Con el tiro apretado, corre hasta la pelota: recién ahí empieza a cargar.
 	_key(KEY_SPACE, true)
 	await wait_physics_frames(5)
 	assert_false(player.is_charging())
@@ -113,3 +122,10 @@ func test_placed_shot_lifts_softly() -> void:
 	await wait_physics_frames(8)
 	assert_gt(ball.state.height, 0.3, "el colocado se levanta")
 	assert_lt(ball.speed(), Balance.player_base.shot_speed, "y es más suave que el tiro")
+
+
+func test_respawn_keeps_clean_names() -> void:
+	field.spawn_players()
+	field.spawn_players()
+	await wait_physics_frames(1)
+	assert_eq(field.players[0].name, &"P1")

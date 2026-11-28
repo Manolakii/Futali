@@ -1,21 +1,43 @@
 class_name Player
 extends Node3D
-## Jugador de campo. Por ahora es una cápsula del color del jugador.
-## Corre, conduce la pelota con un imán suave y patea (pase, tiro, tiro cargado y globo).
+## Jugador de campo. Por ahora es una cápsula del color del jugador, con una
+## franja del color del equipo (la camiseta).
+## Se encarga de lo suyo: leer los controles, moverse, patear, arrancar la barrida
+## y pedir el empujón. Lo que pasa entre varios (robos, choques, quién tiene la
+## pelota) lo resuelve FieldPlay.
+
+enum State { NORMAL, SLIDING, STUCK, DOWN }
+
+## Tiro colocado (R1 + X).
+const PLACED := &"placed"
+## Medidas de las mallas base (se escalan con los datos).
+const MESH_RADIUS := 0.4
+const MESH_HEIGHT := 1.8
 
 @export var ball: Ball
 ## 0 = P1, 1 = P2, etc. Define el color.
 @export var player_index: int = 0
+## 0 ataca hacia la derecha (+x), 1 hacia la izquierda.
+@export var team: int = 0
+## Cápsula quieta de prueba (sin controles).
+@export var is_dummy: bool = false
 
+var field_play: FieldPlay
 var input := PlayerInput.new()
 var velocity: Vector2 = Vector2.ZERO
 var facing: Vector2 = Vector2.RIGHT
 var stamina: float = 0.0
+var state: State = State.NORMAL
+var slide_direction: Vector2 = Vector2.RIGHT
+## Lo pidió apretando A sin pelota; lo resuelve FieldPlay.
+var push_requested: bool = false
 
+var _state_left: float = 0.0
+var _invulnerable_left: float = 0.0
+var _stagger_left: float = 0.0
+var _push_cooldown_left: float = 0.0
+var _push_velocity: Vector2 = Vector2.ZERO
 var _time_since_sprint: float = 0.0
-## Tiro colocado (R1 + X).
-const PLACED := &"placed"
-
 var _charging: bool = false
 var _placing: bool = false
 var _charge_time: float = 0.0
@@ -25,19 +47,19 @@ var _buffer_left: float = 0.0
 var _retouch_left: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
+var _visual_root: Node3D
 var _body: MeshInstance3D
 var _body_material: StandardMaterial3D
+var _shirt: MeshInstance3D
 var _nose: MeshInstance3D
 var _ring: MeshInstance3D
 
 
 func _ready() -> void:
-	# Que el jugador se mueva antes que la pelota en cada paso de física.
+	# Que los jugadores se muevan antes que FieldPlay y la pelota en cada paso.
 	process_physics_priority = -10
-	# Fase 1: un solo jugador, con teclado y el primer joystick a la vez.
-	input.use_keyboard = true
-	input.joy_device = 0
 	stamina = Balance.player_base.stamina_max
+	facing = Vector2.RIGHT if team == 0 else Vector2.LEFT
 	_rng.randomize()
 	_build_visuals()
 	Events.balance_changed.connect(_on_balance_changed)
@@ -45,6 +67,10 @@ func _ready() -> void:
 
 func ground_position() -> Vector2:
 	return Vector2(position.x, position.z)
+
+
+func attack_side() -> float:
+	return 1.0 if team == 0 else -1.0
 
 
 func is_charging() -> bool:
@@ -63,13 +89,84 @@ func stamina_ratio() -> float:
 	return stamina / maxf(1.0, Balance.player_base.stamina_max)
 
 
+func is_down() -> bool:
+	return state == State.DOWN
+
+
+func is_sliding() -> bool:
+	return state == State.SLIDING
+
+
+func is_invulnerable() -> bool:
+	return _invulnerable_left > 0.0 or state == State.DOWN
+
+
+## Puede llevar la pelota (no está barriendo, clavado ni en el piso, y no acaba de patear).
+func can_control_ball() -> bool:
+	return state == State.NORMAL and _retouch_left <= 0.0
+
+
+func is_staggered() -> bool:
+	return _stagger_left > 0.0
+
+
+# --- Lo que le hace FieldPlay ---
+
+func knock_down() -> void:
+	var s: PlayerBaseStats = Balance.player_base
+	state = State.DOWN
+	_state_left = s.knockdown_time
+	_charging = false
+	_charge_time = 0.0
+	_buffered_action = &""
+
+
+func stagger() -> void:
+	var s: PlayerBaseStats = Balance.player_base
+	if _stagger_left <= 0.0:
+		velocity *= s.stagger_speed_mult
+	_stagger_left = s.stagger_time
+
+
+func apply_push(impulse: Vector2) -> void:
+	_push_velocity += impulse
+
+
+## La barrida tocó algo: termina en el acto (sin quedar clavado).
+func end_slide() -> void:
+	if state == State.SLIDING:
+		state = State.NORMAL
+		velocity = slide_direction * Balance.player_base.run_speed
+
+
+func start_push_cooldown() -> void:
+	_push_cooldown_left = Balance.player_base.push_cooldown
+
+
+# --- Paso de física ---
+
 func _physics_process(delta: float) -> void:
 	var s: PlayerBaseStats = Balance.player_base
 	input.poll(s.stick_deadzone)
-	_update_movement(delta, s)
-	_update_actions(delta, s)
-	_update_ball_contact(delta, s)
+	_tick_timers(delta)
+	match state:
+		State.NORMAL:
+			_update_movement(delta, s)
+			_update_actions(delta, s)
+		State.SLIDING:
+			_update_slide(delta, s)
+		State.STUCK, State.DOWN:
+			_update_recovery(delta, s)
+	_apply_push_and_walls(delta, s)
 	_update_visuals(s)
+
+
+func _tick_timers(delta: float) -> void:
+	_invulnerable_left -= delta
+	_stagger_left -= delta
+	_push_cooldown_left -= delta
+	_retouch_left -= delta
+	_buffer_left -= delta
 
 
 func _update_movement(delta: float, s: PlayerBaseStats) -> void:
@@ -79,32 +176,78 @@ func _update_movement(delta: float, s: PlayerBaseStats) -> void:
 	stamina = MovementLogic.step_stamina(stamina, sprinting, _time_since_sprint, s, delta)
 
 	var top_speed: float = s.sprint_speed if sprinting else s.run_speed
+	if is_staggered():
+		top_speed *= s.stagger_speed_mult
 	velocity = MovementLogic.approach_velocity(velocity, move * top_speed, s.acceleration, s.deceleration, delta)
 	if move.length() > 0.1:
 		facing = MovementLogic.rotate_toward(facing, move.normalized(), s.turn_rate_deg, delta)
 
-	var c := ArenaGeometry.resolve_circle(ground_position() + velocity * delta, s.body_radius, INF, Balance.field)
+
+func _update_slide(delta: float, s: PlayerBaseStats) -> void:
+	velocity = slide_direction * (s.tackle_distance / maxf(0.01, s.tackle_duration))
+	_state_left -= delta
+	if _state_left <= 0.0:
+		# No tocó nada: queda clavado un momento.
+		state = State.STUCK
+		_state_left = s.tackle_miss_stuck
+
+
+func _update_recovery(delta: float, s: PlayerBaseStats) -> void:
+	velocity = MovementLogic.approach_velocity(velocity, Vector2.ZERO, s.acceleration, s.deceleration, delta)
+	_state_left -= delta
+	if _state_left <= 0.0:
+		if state == State.DOWN:
+			_invulnerable_left = s.getup_invulnerable
+		state = State.NORMAL
+
+
+func _apply_push_and_walls(delta: float, s: PlayerBaseStats) -> void:
+	_push_velocity *= exp(-s.push_decay * delta)
+	var total: Vector2 = velocity + _push_velocity
+	var c := ArenaGeometry.resolve_circle(ground_position() + total * delta, s.body_radius, INF, Balance.field)
 	for n: Vector2 in c.normals:
 		var vn: float = velocity.dot(n)
 		if vn < 0.0:
 			velocity -= n * vn
+		var pn: float = _push_velocity.dot(n)
+		if pn < 0.0:
+			_push_velocity -= n * pn
 	position = Vector3(c.position.x, 0.0, c.position.y)
 
 
 func _update_actions(delta: float, s: PlayerBaseStats) -> void:
 	if input.is_pressed(PlayerInput.PASS):
-		_buffer_action(PlayerInput.PASS, 0.0, s)
+		# A: con la pelota cerca es pase; sin pelota, empujón.
+		if _ball_close(s):
+			_buffer_action(PlayerInput.PASS, 0.0, s)
+		elif _push_cooldown_left <= 0.0:
+			push_requested = true
 	if input.is_pressed(PlayerInput.LOB):
 		_buffer_action(PlayerInput.LOB, 0.0, s)
+	if input.is_pressed(PlayerInput.TACKLE) and not _has_ball():
+		_start_slide()
+		return
 	_update_shot_button(delta, s)
 
-	_retouch_left -= delta
-	_buffer_left -= delta
 	if _buffered_action != &"" and _buffer_left <= 0.0:
 		_buffered_action = &""
 	if _buffered_action != &"" and _can_kick(s):
 		_do_kick(_buffered_action, _buffered_charge, s)
 		_buffered_action = &""
+
+
+func _start_slide() -> void:
+	state = State.SLIDING
+	_state_left = Balance.player_base.tackle_duration
+	slide_direction = input.move.normalized() if input.move.length() > 0.1 else facing
+	facing = slide_direction
+	_charging = false
+	_charge_time = 0.0
+	_buffered_action = &""
+
+
+func _has_ball() -> bool:
+	return field_play != null and field_play.controller == self
 
 
 ## Tiro: R1 + X es colocado; X solo carga, pero únicamente con la pelota cerca.
@@ -156,28 +299,28 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 	var aim: Vector2 = input.move.normalized() if input.move.length() > 0.1 else facing
 	var assist_deg: float = s.aim_assist_kb_deg if input.last_used_keyboard else s.aim_assist_joy_deg
 	var window_deg: float = assist_deg * s.aim_assist_window_mult
+	var origin: Vector2 = ball.state.position
 	var speed: float = 0.0
 	var lift: float = 0.0
 	var power: float = 0.0
 
 	match action:
 		PlayerInput.PASS:
-			# Todavía no hay compañeros: el pase va hacia donde apuntás.
-			aim = AimAssist.assist(aim, ball.state.position, _teammate_targets(), assist_deg, window_deg)
+			aim = AimAssist.assist(aim, origin, _teammate_targets(s), assist_deg, window_deg)
 			speed = s.pass_speed
 		PlayerInput.LOB:
-			aim = AimAssist.assist(aim, ball.state.position, _goal_targets(), assist_deg, window_deg)
+			aim = AimAssist.assist(aim, origin, _goal_targets(), assist_deg, window_deg)
 			speed = s.lob_speed
 			lift = s.lob_lift
 		PLACED:
 			# Más suave, a media altura y con más ayuda: para ponerla en un rincón.
 			var placed_deg: float = assist_deg * s.placed_aim_assist_mult
-			aim = AimAssist.assist(aim, ball.state.position, _goal_targets(), placed_deg, placed_deg * s.aim_assist_window_mult)
+			aim = AimAssist.assist(aim, origin, _goal_targets(), placed_deg, placed_deg * s.aim_assist_window_mult)
 			speed = s.placed_speed
 			lift = s.placed_lift
 		PlayerInput.SHOT:
 			var shot := KickLogic.shot_from_charge(charge_time, s, _rng)
-			aim = AimAssist.assist(aim, ball.state.position, _goal_targets(), assist_deg, window_deg)
+			aim = AimAssist.assist(aim, origin, _goal_targets(), assist_deg, window_deg)
 			aim = aim.rotated(deg_to_rad(shot.deviation_deg))
 			speed = shot.speed
 			lift = shot.lift
@@ -188,84 +331,95 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 	Events.ball_kicked.emit(action, power, ball.get_center())
 
 
-## Bocas de los dos arcos, un poco adentro de los palos.
+## Boca del arco rival, un poco adentro de los palos.
 func _goal_targets() -> Array[Vector2]:
 	var f: FieldSettings = Balance.field
-	var hl: float = f.length * 0.5
+	var x: float = attack_side() * f.length * 0.5
 	var inner: float = maxf(0.0, f.goal_width * 0.5 - Balance.ball.radius * 2.0)
-	var targets: Array[Vector2] = []
-	for side: float in [-1.0, 1.0]:
-		targets.append(Vector2(side * hl, -inner))
-		targets.append(Vector2(side * hl, inner))
+	var targets: Array[Vector2] = [Vector2(x, -inner), Vector2(x, inner)]
 	return targets
 
 
-## Compañeros (llegan en la Fase 2).
-func _teammate_targets() -> Array[Vector2]:
+## Compañeros, adonde van a estar en un ratito (el pase va a la carrera).
+func _teammate_targets(s: PlayerBaseStats) -> Array[Vector2]:
 	var targets: Array[Vector2] = []
+	if field_play == null:
+		return targets
+	for mate: Player in field_play.players:
+		if mate == self or mate.team != team:
+			continue
+		var point: Vector2 = mate.ground_position() + mate.velocity * s.pass_lead_time
+		targets.append(point)
+		targets.append(point)
 	return targets
 
 
-func _update_ball_contact(delta: float, s: PlayerBaseStats) -> void:
-	if ball == null:
-		return
-	var bs := ball.state
-	var b: BallSettings = Balance.ball
-	var me: Vector2 = ground_position()
-	var to_ball: Vector2 = bs.position - me
-	var dist: float = to_ball.length()
-
-	# 1. El cuerpo: la pelota no lo atraviesa, rebota.
-	var min_d: float = s.body_radius + b.radius
-	if bs.height < s.body_height and dist < min_d:
-		var n: Vector2 = to_ball / dist if dist > 0.001 else facing
-		bs.position = me + n * min_d
-		var rel_n: float = (bs.velocity - velocity).dot(n)
-		if rel_n < 0.0:
-			bs.velocity -= n * rel_n * (1.0 + s.body_restitution)
-		dist = min_d
-
-	# 2. Conducción: si está cerca y no viene muy fuerte, un imán suave
-	#    la deja un poquito adelante.
-	if _retouch_left > 0.0 or bs.height > s.dribble_max_height or dist > s.dribble_control_radius:
-		return
-	if (bs.velocity - velocity).length() > s.dribble_max_ball_speed:
-		return
-	var target: Vector2 = me + facing * (s.body_radius + b.radius + s.dribble_offset)
-	var desired: Vector2 = velocity + (target - bs.position) * s.dribble_gain
-	bs.velocity = bs.velocity.lerp(desired, 1.0 - exp(-s.dribble_blend * delta))
-
+# --- Dibujo ---
 
 func _update_visuals(s: PlayerBaseStats) -> void:
-	_body.scale = Vector3(s.body_radius / 0.4, s.body_height / 1.8, s.body_radius / 0.4)
-	_body.position.y = s.body_height * 0.5
-	_nose.position = Vector3(facing.x, 0.0, facing.y) * s.body_radius + Vector3.UP * s.body_height * 0.7
-	_ring.scale = Vector3.ONE * (s.body_radius / 0.4)
+	var radius_scale: float = s.body_radius / MESH_RADIUS
+	var height_scale: float = s.body_height / MESH_HEIGHT
+	_ring.scale = Vector3.ONE * radius_scale
 
-	# Mientras carga, se "infla" un poco; si se pasa, se pone blanco titilando.
-	var base_color: Color = PlayerManager.color_for(player_index)
+	# Barriendo o en el piso, la cápsula se acuesta en la dirección del movimiento.
+	var lean: float = 0.0
+	match state:
+		State.SLIDING, State.STUCK:
+			lean = deg_to_rad(70.0)
+		State.DOWN:
+			lean = deg_to_rad(88.0)
+	if is_staggered():
+		lean = deg_to_rad(18.0) * sin(Time.get_ticks_msec() * 0.06)
+	var lean_dir: Vector2 = slide_direction if state != State.NORMAL else facing
+	var lean_axis := Vector3(lean_dir.y, 0.0, -lean_dir.x)
+	_visual_root.basis = Basis(lean_axis.normalized(), lean) if lean != 0.0 else Basis.IDENTITY
+	_visual_root.scale = Vector3(radius_scale, height_scale, radius_scale)
+
+	# Mientras carga, se "infla" un poco; si se pasa, titila en blanco.
 	var squash: float = 1.0 + charge_ratio() * 0.12
-	_body.scale.x *= squash
-	_body.scale.z *= squash
+	_body.scale = Vector3(squash, 1.0, squash)
+	_nose.position = Vector3(facing.x, 0.0, facing.y) * MESH_RADIUS + Vector3.UP * MESH_HEIGHT * 0.7
+	var base_color: Color = PlayerManager.color_for(player_index)
 	if is_overcharged():
 		var blink: bool = int(Time.get_ticks_msec() / 70) % 2 == 0
 		_body_material.albedo_color = Color.WHITE if blink else base_color
+	elif _invulnerable_left > 0.0:
+		_body_material.albedo_color = base_color.lerp(Color.WHITE, 0.5 if int(Time.get_ticks_msec() / 60) % 2 == 0 else 0.0)
 	else:
 		_body_material.albedo_color = base_color.lerp(Color.WHITE, charge_ratio() * 0.35)
 
 
 func _build_visuals() -> void:
 	var color: Color = PlayerManager.color_for(player_index)
+	_visual_root = Node3D.new()
+	add_child(_visual_root)
+
 	_body_material = StandardMaterial3D.new()
 	_body_material.albedo_color = color
 	_body_material.roughness = 0.7
 	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.4
-	capsule.height = 1.8
+	capsule.radius = MESH_RADIUS
+	capsule.height = MESH_HEIGHT
 	_body = MeshInstance3D.new()
 	_body.mesh = capsule
 	_body.material_override = _body_material
-	add_child(_body)
+	_body.position.y = MESH_HEIGHT * 0.5
+	_visual_root.add_child(_body)
+
+	# Camiseta: franja del color del equipo.
+	var shirt_mesh := CylinderMesh.new()
+	shirt_mesh.top_radius = MESH_RADIUS * 1.06
+	shirt_mesh.bottom_radius = MESH_RADIUS * 1.06
+	shirt_mesh.height = MESH_HEIGHT * 0.3
+	var shirt_mat := StandardMaterial3D.new()
+	shirt_mat.albedo_color = PlayerManager.team_color(team)
+	shirt_mat.roughness = 0.8
+	_shirt = MeshInstance3D.new()
+	_shirt.mesh = shirt_mesh
+	_shirt.material_override = shirt_mat
+	_shirt.position.y = MESH_HEIGHT * 0.55
+	_body.add_child(_shirt)
+	_shirt.position = Vector3(0.0, MESH_HEIGHT * 0.05, 0.0)
 
 	# "Nariz" para ver para dónde mira.
 	var nose_mesh := BoxMesh.new()
@@ -275,9 +429,9 @@ func _build_visuals() -> void:
 	_nose = MeshInstance3D.new()
 	_nose.mesh = nose_mesh
 	_nose.material_override = nose_mat
-	add_child(_nose)
+	_visual_root.add_child(_nose)
 
-	# Aro del color del jugador bajo los pies.
+	# Aro del color del jugador bajo los pies (no se acuesta con la cápsula).
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.55
 	torus.outer_radius = 0.68

@@ -7,6 +7,9 @@ signal ball_kicked(kind: StringName, power: float, position: Vector3)
 ## La pelota pegó en una pared o un palo.
 @warning_ignore("unused_signal")
 signal ball_hit_wall(position: Vector3, normal: Vector3, impact_speed: float)
+## Una barrida volteó a un jugador.
+@warning_ignore("unused_signal")
+signal player_tackled(position: Vector3)
 ## La pelota entró en el arco de ese lado (-1 izquierda, 1 derecha).
 @warning_ignore("unused_signal")
 signal goal_scored(goal_side: int)

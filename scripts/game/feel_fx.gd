@@ -11,6 +11,7 @@ func _ready() -> void:
 	Events.ball_kicked.connect(_on_ball_kicked)
 	Events.ball_hit_wall.connect(_on_ball_hit_wall)
 	Events.goal_scored.connect(_on_goal_scored)
+	Events.player_tackled.connect(_on_player_tackled)
 
 
 func hitstop(duration: float) -> void:
@@ -55,6 +56,13 @@ func _on_ball_hit_wall(pos: Vector3, normal: Vector3, impact: float) -> void:
 	_spawn_wall_particles(pos, normal, impact)
 
 
+func _on_player_tackled(pos: Vector3) -> void:
+	var feel: FeelSettings = Balance.feel
+	hitstop(feel.hitstop_tackle)
+	shake(feel.shake_tackle)
+	_burst(pos, Vector3.UP, feel.kick_particles / 2, 6.0, Color(1.0, 1.0, 1.0))
+
+
 func _on_goal_scored(_side: int) -> void:
 	shake(Balance.feel.shake_goal)
 
@@ -90,6 +98,6 @@ func _burst(pos: Vector3, direction: Vector3, amount: int, speed: float, color: 
 	dot.material = mat
 	p.mesh = dot
 	p.position = pos
-	get_tree().current_scene.add_child(p)
+	get_parent().add_child(p)
 	p.emitting = true
 	p.finished.connect(p.queue_free)

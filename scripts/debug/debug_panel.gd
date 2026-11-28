@@ -9,6 +9,7 @@ const PANEL_WIDTH := 560.0
 var _panel: PanelContainer
 var _content: VBoxContainer
 var _status: Label
+var _extra_buttons: HBoxContainer
 
 
 func _ready() -> void:
@@ -45,6 +46,8 @@ func _ready() -> void:
 	buttons.add_child(reload)
 	_status = Label.new()
 	buttons.add_child(_status)
+	_extra_buttons = HBoxContainer.new()
+	root.add_child(_extra_buttons)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -56,6 +59,14 @@ func _ready() -> void:
 
 	_rebuild()
 	_panel.visible = false
+
+
+## Suma un botón arriba del panel (para cosas de la escena de prueba).
+func add_action_button(text: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.pressed.connect(action)
+	_extra_buttons.add_child(button)
 
 
 func _input(event: InputEvent) -> void:
