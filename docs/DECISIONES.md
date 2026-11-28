@@ -140,3 +140,27 @@ Cómo se anota:
 - **Si la barrida toca primero al jugador,** lo voltea igual que antes, y el que barrió frena ahí y también tarda 0,4 s en levantarse.
 - **Mientras la barrida lleva la pelota,** la pelota no es de nadie.
 - **El robo tocándola quedó apagado**, no borrado: se puede volver a prender desde el panel (F1, "Touch Steals Carried Ball") para comparar.
+
+## 2026-11-28 — Cierre de la Fase 2
+
+### Decidido
+
+- **"¿Es divertido pelear la pelota 2 vs 2?": sí**, después de darle más control al que la lleva y hacer la barrida sólida. La Fase 2 está cerrada.
+
+## 2026-11-28 — Fase 3, partido básico (Claude Code)
+
+### Asumido (los números se cambian con F1)
+
+- **Reloj:** 3 minutos corridos. Se frena solo en el festejo, como dice el GDD. Si terminan empatados, gol de oro: el reloj dice "¡GOL DE ORO!" y el próximo gol gana, después de festejarlo.
+- **Festejo:** 2,5 s. Se saltea con cualquier botón de cualquier jugador, pero recién a partir de 0,4 s, para no saltearlo sin querer con el mismo tiro. Muestra quién hizo el gol ("¡GOOOL de P1!", o "en contra" si la tocó último uno del otro equipo).
+- **Saque del medio:** todos vuelven a su lugar de arranque. Saca el primer jugador del equipo que recibió el gol, parado a 0,9 m de la pelota. Durante 1 s, el otro equipo no puede pasar a la mitad rival (propuesta del GDD). El saque inicial se sortea.
+- **Resultado:** cartel con el marcador y quién ganó. Revancha con A o Start (Espacio, Enter o J en teclado) después de 1 s.
+- **La pelota ya no vuelve sola al medio** después de un gol: lo maneja el partido.
+- **Arquero simple (igual para los dos), números en `data/goalkeepers/basic.tres`:** la mitad de camino entre Champaka y Pipo. Se para a 1,1 m de la línea, se mueve a 5,2 m/s y reacciona en 0,19 s (+0,09 s si es cruzado, +0,15 s si es globo). Llega hasta 2,25 m de alto. Con menos de 20 m/s la atrapa, de 20 a 30 m/s la desvía y con más de 30 rebota al frente.
+- **"Alcance al tirarse" (ARQUERO_IA.md) se toma como envergadura total**, de mano a mano. El arquero llega a la mitad hacia cada lado (1,15 m), más lo que se mueve. Si fuera 2,6 m hacia cada lado, Champaka taparía todo el arco (5 m) sin moverse.
+- **Cuenta como tiro** una pelota hacia el arco a más de 7 m/s que va a llegar en menos de 1,6 s y entre los palos (con 0,5 m de margen). Es "globo" si va a pasar a más de 1,2 m de alto.
+- **El arquero queda en el piso** solo si se tiró más de 0,6 m.
+- **Con la pelota:** la retiene 1 s y saca a 18 m/s al compañero con menos rivales a menos de 4 m (si empatan, al más adelantado). Si no tiene compañeros, la tira larga a una esquina. Mientras la tiene, los rivales no se le acercan a menos de 2 m y nadie se la puede sacar.
+- **A los arqueros no se los puede mover:** los jugadores chocan contra ellos.
+- **Todavía no está** "los arqueros no meten goles" (ARQUERO_IA.md). Con 30 m de cancha casi no pasa; si pasa jugando, se agrega.
+- **Cartelitos de atajada** ("¡Atajada!", "¡Ojo el rebote!") para que se entienda qué hizo.

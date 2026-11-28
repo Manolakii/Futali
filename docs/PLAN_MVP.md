@@ -82,13 +82,13 @@ Varias cápsulas en la misma cancha, peleando la pelota.
 
 **Tiene que andar:**
 
-- [ ] `MatchState`: marcador, reloj de 3 minutos corridos y gol de oro si hay empate.
-- [ ] Festejo de gol de 2-3 s, salteable con cualquier botón, y saque del medio para el que recibió el gol.
-- [ ] Saque inicial sorteado.
-- [ ] HUD simple: marcador, reloj y cartel de "¡GOL DE ORO!".
-- [ ] Pantalla de resultado con botón de revancha.
-- [ ] Un **arquero simple en cada arco**, todavía igual para los dos: se ubica, reacciona y ataja (atrapa, desvía o rebota según la velocidad). Ver `ARQUERO_IA.md`.
-- [ ] Tests de GUT para el marcador, el reloj, el gol de oro y el cálculo del punto donde ataja el arquero.
+- [x] `MatchState`: marcador, reloj de 3 minutos corridos y gol de oro si hay empate.
+- [x] Festejo de gol de 2-3 s, salteable con cualquier botón, y saque del medio para el que recibió el gol.
+- [x] Saque inicial sorteado.
+- [x] HUD simple: marcador, reloj y cartel de "¡GOL DE ORO!".
+- [x] Pantalla de resultado con botón de revancha.
+- [x] Un **arquero simple en cada arco**, todavía igual para los dos: se ubica, reacciona y ataja (atrapa, desvía o rebota según la velocidad). Ver `ARQUERO_IA.md`.
+- [x] Tests de GUT para el marcador, el reloj, el gol de oro y el cálculo del punto donde ataja el arquero.
 
 **Pregunta para pasar de fase:** **¿un partido de 3 minutos se pasa volando y da ganas de otro?**
 
