@@ -1,0 +1,13 @@
+# Godot
+.godot/
+*.import.tmp
+export_presets.cfg
+/build/
+
+# Obsidian (la bóveda es la raíz del proyecto)
+.obsidian/
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
