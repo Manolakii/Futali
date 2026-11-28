@@ -62,6 +62,33 @@ static func one_touch_power(links: int, per_link: float, max_links: int) -> floa
 	return 1.0 + per_link * clampi(links, 0, max_links)
 
 
+## Pase por arriba (centro): con qué velocidad horizontal sale para que, saliendo
+## hacia arriba a `lift`, baje a la altura `target_height` justo en `distance`.
+## h(t) = lift·t − g·t²/2 = target_height  →  t = (lift + √(lift² − 2·g·h)) / g.
+static func lofted_speed(distance: float, lift: float, gravity: float, target_height: float, min_speed: float, max_speed: float) -> float:
+	var disc: float = lift * lift - 2.0 * gravity * target_height
+	var t: float = (lift + sqrt(maxf(0.0, disc))) / maxf(0.1, gravity)
+	return clampf(distance / maxf(0.05, t), min_speed, max_speed)
+
+
+## Pase "medio teledirigido": gira la velocidad hacia el objetivo, como mucho `max_turn` radianes.
+static func home_velocity(vel: Vector2, to_target: Vector2, max_turn: float) -> Vector2:
+	if vel.length_squared() < 1e-6 or to_target.length_squared() < 1e-6:
+		return vel
+	var ang: float = vel.angle_to(to_target)
+	return vel.rotated(clampf(ang, -max_turn, max_turn))
+
+
+## Qué remate aéreo toca: cabezazo si la pelota viene alta; si no, chilena de
+## espaldas al arco o volea mirándolo.
+static func aerial_kind(ball_height: float, facing: Vector2, to_goal: Vector2, header_height: float, chilena_angle_deg: float) -> StringName:
+	if ball_height >= header_height:
+		return &"header"
+	if rad_to_deg(absf(facing.angle_to(to_goal))) > chilena_angle_deg:
+		return &"chilena"
+	return &"volley"
+
+
 ## En el saque del medio la pelota no puede ir para adelante: si apuntás hacia el
 ## arco rival, sale espejada hacia atrás. Al costado sí se puede.
 static func kickoff_direction(aim: Vector2, attack_side: float) -> Vector2:

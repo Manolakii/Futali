@@ -96,3 +96,30 @@ func test_one_touch_power_chain() -> void:
 	assert_eq(KickLogic.one_touch_power(0, 0.12, 3), 1.0)
 	assert_almost_eq(KickLogic.one_touch_power(1, 0.12, 3), 1.12, 0.0001)
 	assert_almost_eq(KickLogic.one_touch_power(5, 0.12, 3), 1.36, 0.0001, "tope de 3")
+
+
+func test_lofted_pass_lands_at_target_height() -> void:
+	var lift: float = 8.5
+	var g: float = 15.0
+	var speed: float = KickLogic.lofted_speed(10.0, lift, g, 1.0, 4.0, 25.0)
+	# Simulamos: al recorrer 10 m, ¿a qué altura está?
+	var t: float = 10.0 / speed
+	var h: float = lift * t - 0.5 * g * t * t
+	assert_almost_eq(h, 1.0, 0.05)
+
+
+func test_lofted_pass_speed_is_clamped() -> void:
+	assert_eq(KickLogic.lofted_speed(100.0, 8.5, 15.0, 1.0, 4.0, 20.0), 20.0)
+	assert_eq(KickLogic.lofted_speed(0.5, 8.5, 15.0, 1.0, 4.0, 20.0), 4.0)
+
+
+func test_homing_turns_limited() -> void:
+	var v := KickLogic.home_velocity(Vector2(10.0, 0.0), Vector2(0.0, 1.0), 0.1)
+	assert_almost_eq(v.angle(), 0.1, 0.0001)
+	assert_almost_eq(v.length(), 10.0, 0.0001, "no cambia la velocidad, solo la dirección")
+
+
+func test_aerial_kind() -> void:
+	assert_eq(KickLogic.aerial_kind(1.5, Vector2.RIGHT, Vector2.RIGHT, 1.2, 100.0), &"header")
+	assert_eq(KickLogic.aerial_kind(0.8, Vector2.RIGHT, Vector2.RIGHT, 1.2, 100.0), &"volley")
+	assert_eq(KickLogic.aerial_kind(0.8, Vector2.LEFT, Vector2.RIGHT, 1.2, 100.0), &"chilena", "de espaldas")
