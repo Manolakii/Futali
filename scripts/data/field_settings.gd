@@ -14,3 +14,6 @@ extends Resource
 @export_range(0.5, 4.0, 0.1) var goal_depth: float
 @export_range(0.02, 0.3, 0.01) var post_radius: float
 @export_range(0.0, 5.0, 0.1) var goal_reset_delay: float
+@export_group("Jugadores")
+## Dónde arranca cada jugador (P1, P2, P3, P4), en metros (x = largo, y = ancho).
+@export var spawn_points: PackedVector2Array

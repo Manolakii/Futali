@@ -1,0 +1,54 @@
+extends GutTest
+## Tests de la pelota dividida y de la barrida.
+
+
+func _score(dist: float, facing: Vector2, to_ball: Vector2, weight: float = 1.0, max_weight: float = 1.0) -> float:
+	return DuelLogic.contest_score(dist, facing, to_ball, weight, max_weight, 1.4, 0.7)
+
+
+func test_closer_wins() -> void:
+	var near := _score(0.5, Vector2.RIGHT, Vector2.RIGHT)
+	var far := _score(1.0, Vector2.RIGHT, Vector2.RIGHT)
+	assert_gt(near, far)
+
+
+func test_facing_the_ball_wins() -> void:
+	var looking := _score(0.7, Vector2.RIGHT, Vector2.RIGHT)
+	var back_turned := _score(0.7, Vector2.LEFT, Vector2.RIGHT)
+	assert_gt(looking, back_turned)
+
+
+func test_weight_matters_little() -> void:
+	# El más pesado (×1,05) no le gana a uno más liviano (×0,92) que está mejor parado.
+	var heavy_far := _score(1.0, Vector2.RIGHT, Vector2.RIGHT, 1.05, 1.05)
+	var light_near := _score(0.6, Vector2.RIGHT, Vector2.RIGHT, 0.92, 1.05)
+	assert_gt(light_near, heavy_far)
+	# Pero si están igual de bien, desempata el peso.
+	var heavy := _score(0.7, Vector2.RIGHT, Vector2.RIGHT, 1.05, 1.05)
+	var light := _score(0.7, Vector2.RIGHT, Vector2.RIGHT, 0.92, 1.05)
+	assert_gt(heavy, light)
+
+
+func test_best_index() -> void:
+	var scores: Array[float] = [0.2, 0.9, 0.5]
+	assert_eq(DuelLogic.best_index(scores), 1)
+	var empty: Array[float] = []
+	assert_eq(DuelLogic.best_index(empty), -1)
+
+
+func test_tackle_nothing() -> void:
+	var hit: Array[bool] = [false]
+	var dist: Array[float] = [3.0]
+	assert_eq(DuelLogic.first_tackle_contact(false, 2.0, hit, dist), DuelLogic.TACKLE_NONE)
+
+
+func test_tackle_ball_first() -> void:
+	var hit: Array[bool] = [true]
+	var dist: Array[float] = [0.7]
+	assert_eq(DuelLogic.first_tackle_contact(true, 0.4, hit, dist), DuelLogic.TACKLE_BALL)
+
+
+func test_tackle_player_first() -> void:
+	var hit: Array[bool] = [false, true]
+	var dist: Array[float] = [2.0, 0.5]
+	assert_eq(DuelLogic.first_tackle_contact(true, 0.55, hit, dist), 1)

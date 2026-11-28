@@ -14,3 +14,4 @@ goal_height = 2.0
 goal_depth = 1.5
 post_radius = 0.08
 goal_reset_delay = 1.5
+spawn_points = PackedVector2Array(-3, 0, 5, 3, -8, -4, 9, -4)

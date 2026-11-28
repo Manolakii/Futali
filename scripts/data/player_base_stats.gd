@@ -49,6 +49,36 @@ extends Resource
 @export_range(0.0, 45.0, 0.5) var aim_assist_kb_deg: float
 ## La ayuda solo actúa si apuntás a menos de (ayuda × esto) grados del objetivo.
 @export_range(1.0, 6.0, 0.1) var aim_assist_window_mult: float
+@export_group("Choques y robos")
+## Peso (solo desempata pelotas divididas, y pesa poco).
+@export_range(0.5, 2.0, 0.01) var weight: float
+## Distancia extra al cuerpo para contar que "tocó" la pelota.
+@export_range(0.0, 0.5, 0.01) var touch_margin: float
+## Si dos tocan la pelota suelta con menos de este tiempo de diferencia, es pelota dividida.
+@export_range(0.0, 0.5, 0.01) var contest_window: float
+## Parte del desempate que es cercanía y orientación (el resto es el peso).
+@export_range(0.0, 1.0, 0.05) var contest_proximity_share: float
+## Después de robarla, durante este tiempo no te la pueden sacar tocándola (sí barriendo).
+@export_range(0.0, 1.0, 0.01) var steal_protection: float
+@export_range(0.5, 8.0, 0.1) var tackle_distance: float
+@export_range(0.1, 1.0, 0.01) var tackle_duration: float
+## Radio del "pie" de la barrida.
+@export_range(0.1, 1.0, 0.01) var tackle_foot_radius: float
+@export_range(0.0, 2.0, 0.01) var tackle_miss_stuck: float
+@export_range(0.0, 3.0, 0.05) var knockdown_time: float
+@export_range(0.0, 2.0, 0.05) var getup_invulnerable: float
+@export_range(0.0, 1.0, 0.01) var stagger_time: float
+@export_range(0.0, 1.0, 0.05) var stagger_speed_mult: float
+## Velocidad de choque mínima para que el que lleva la pelota se tambalee.
+@export_range(0.0, 15.0, 0.5) var stagger_min_impact: float
+@export_range(0.3, 4.0, 0.05) var push_range: float
+@export_range(10.0, 180.0, 5.0) var push_angle_deg: float
+@export_range(0.0, 20.0, 0.5) var push_impulse: float
+## Qué tan rápido se frena el desplazamiento del empujón (por segundo).
+@export_range(1.0, 40.0, 0.5) var push_decay: float
+@export_range(0.0, 3.0, 0.05) var push_cooldown: float
+## El pase apunta adonde va a estar el compañero dentro de este tiempo.
+@export_range(0.0, 1.0, 0.01) var pass_lead_time: float
 @export_group("Conducción")
 ## Espacio entre el cuerpo y la pelota cuando la llevás.
 @export_range(0.0, 1.5, 0.01) var dribble_offset: float

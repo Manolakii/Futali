@@ -8,7 +8,9 @@ extends Resource
 ## Carga mínima (0 a 1) para que el tiro tenga hitstop.
 @export_range(0.0, 1.0, 0.05) var hitstop_min_charge: float
 @export_range(0.0, 1.0, 0.01) var hitstop_time_scale: float
+@export_range(0.0, 0.3, 0.005) var hitstop_tackle: float
 @export_group("Sacudida de cámara")
+@export_range(0.0, 1.0, 0.01) var shake_tackle: float
 @export_range(0.0, 1.0, 0.01) var shake_charged_shot: float
 ## Sacudida chiquita en cualquier tiro, aunque no esté cargado.
 @export_range(0.0, 1.0, 0.01) var shake_shot: float
