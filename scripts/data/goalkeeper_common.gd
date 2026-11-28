@@ -11,10 +11,14 @@ extends Resource
 @export_group("Salir a achicar")
 ## Sale si un rival con pelota está a menos de esto del centro del arco...
 @export_range(0.0, 15.0, 0.25) var rush_trigger_distance: float
-## ...hasta quedar a esto de la pelota...
-@export_range(0.5, 5.0, 0.1) var rush_keep_distance: float
+## ...una fracción de la distancia a la pelota (sale de a poco)...
+@export_range(0.0, 1.0, 0.05) var rush_fraction: float
 ## ...sin alejarse más que esto de la línea (el área chica).
 @export_range(0.5, 6.0, 0.1) var rush_max_out: float
+## Si el delantero está a menos de esto, se tira a los pies a sacarle la pelota.
+@export_range(0.0, 5.0, 0.1) var smother_distance: float
+## Saliendo, abre más los brazos: tapa hasta esto del cuerpo.
+@export_range(0.0, 1.5, 0.05) var rush_block_reach: float
 ## Brazos abiertos: tapa lo que le pasa a menos de esto del cuerpo, sin tirarse...
 @export_range(0.0, 1.5, 0.05) var block_reach: float
 ## ...si la pelota va más baja que esto.

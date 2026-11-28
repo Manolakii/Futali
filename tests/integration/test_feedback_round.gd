@@ -163,3 +163,25 @@ func test_ai_mate_attacks_the_box_on_a_cross() -> void:
 	assert_gt(g.x, 8.0, "se metió al área")
 	assert_lt(g.y, 0.5, "fue al segundo palo o al punto penal, no al primero (marcado)")
 	assert_gt(g.distance_to(p1.ground_position()), 4.0, "no se me vino encima")
+
+
+func test_keeper_smothers_attacker_who_gets_too_close() -> void:
+	await _setup(FieldPlay.FillMode.DUMMIES)
+	_free_play()
+	for i in range(1, field.players.size()):
+		field.players[i].position = Vector3(-12.0, 0.0, 8.0)
+	var keeper: Goalkeeper = field.keepers[1]
+	p1.reset_to(Vector2(8.0, 0.5))
+	ball.reset_to_center()
+	ball.state.position = Vector2(8.8, 0.5)
+	await wait_physics_frames(3)
+	_key(KEY_D, true)
+	var smothered: bool = false
+	for i in 120:
+		await wait_physics_frames(1)
+		if ball.is_held():
+			smothered = true
+			break
+	_key(KEY_D, false)
+	assert_true(smothered, "se le tiró a los pies y se la sacó")
+	assert_eq(MatchState.rules.score, [0, 0])

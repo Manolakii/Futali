@@ -142,8 +142,18 @@ func _rush_target(common: GoalkeeperCommon) -> Vector2:
 	var to_ball: Vector2 = ball.state.position - goal
 	if to_ball.length() > common.rush_trigger_distance or to_ball.x * -side <= 0.5:
 		return Vector2.INF
-	var out: float = clampf(to_ball.length() - common.rush_keep_distance, stats.line_distance, common.rush_max_out)
+	# Último recurso: el delantero se le viene encima. Se tira a los pies.
+	if ball.state.position.distance_to(ground_position()) < common.smother_distance:
+		return ball.state.position
+	# Sale de a poco a medida que se acerca, siempre sobre la línea pelota → arco,
+	# para cerrar el ángulo (como un arquero de verdad).
+	var out: float = GoalkeeperLogic.rush_out_distance(to_ball.length(), common.rush_fraction, stats.line_distance, common.rush_max_out)
 	return goal + to_ball.normalized() * out
+
+
+## Está saliendo a achicar (para abrir más los brazos).
+func is_rushing() -> bool:
+	return state == State.POSITIONING and _rush_target(Balance.goalkeeper_common) != Vector2.INF
 
 
 func _move_toward(target: Vector2, speed: float, delta: float) -> void:
@@ -237,7 +247,8 @@ func _check_contact(common: GoalkeeperCommon) -> void:
 	var path_dist: float = GoalkeeperLogic.distance_to_segment(me, _prev_ball_pos, bs.position)
 	# Con el cuerpo y los brazos abiertos tapa lo que le pasa cerca, aunque no
 	# haya llegado a reaccionar (achicando, de cerca, es lo que salva).
-	var block_reach: float = common.block_reach if bs.height <= common.block_max_height else 0.0
+	var arms: float = common.rush_block_reach if is_rushing() else common.block_reach
+	var block_reach: float = arms if bs.height <= common.block_max_height else 0.0
 	var touched: bool = path_dist <= stats.body_radius + block_reach + b.radius
 	if not touched and state == State.DIVING:
 		# Tirándose llega más lejos, pero menos si la pelota va alta (los ángulos).

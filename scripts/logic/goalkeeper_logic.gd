@@ -71,6 +71,12 @@ static func ideal_position(ball_pos: Vector2, goal_x: float, side: float, line_d
 	return Vector2(x, clampf(z, -max_z, max_z))
 
 
+## Cuánto sale a achicar: una fracción de la distancia a la pelota, entre su
+## lugar de siempre y el máximo (el borde del área chica, más o menos).
+static func rush_out_distance(ball_distance: float, fraction: float, min_out: float, max_out: float) -> float:
+	return clampf(ball_distance * fraction, min_out, max_out)
+
+
 ## Tiro cruzado: visto desde la pelota, el punto de llegada queda lejos de donde está el arquero.
 static func is_cross_shot(ball_pos: Vector2, keeper_pos: Vector2, arrival: Vector2, cross_angle_deg: float) -> bool:
 	var to_keeper: Vector2 = keeper_pos - ball_pos

@@ -79,3 +79,11 @@ func test_curved_crossing_sees_the_curve() -> void:
 	var curved := GoalkeeperLogic.predict_crossing_curved(Vector2(5.0, 0.0), 0.0, Vector2(10.0, 4.0), 0.0, -0.8, 14.0, 15.0)
 	assert_true(curved.valid)
 	assert_lt(curved.point.y, straight.point.y - 0.5, "la curva la mete hacia adentro")
+
+
+func test_rush_out_grows_as_attacker_comes() -> void:
+	var far := GoalkeeperLogic.rush_out_distance(9.0, 0.4, 1.1, 3.4)
+	var near := GoalkeeperLogic.rush_out_distance(5.0, 0.4, 1.1, 3.4)
+	assert_almost_eq(far, 3.4, 0.0001, "tope: borde del área")
+	assert_almost_eq(near, 2.0, 0.0001)
+	assert_almost_eq(GoalkeeperLogic.rush_out_distance(1.0, 0.4, 1.1, 3.4), 1.1, 0.0001, "nunca más atrás que su lugar")
