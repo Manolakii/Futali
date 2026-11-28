@@ -1,5 +1,6 @@
 extends Node3D
-## Escena de prueba: una cancha, una pelota y de 1 a 4 cápsulas.
+## Escena del partido. Si se abre directo (F6, sin pasar por el lobby), es la
+## escena de prueba: los jugadores se arman solos según los joysticks.
 ## R: pelota al medio. F2: prender/apagar las cápsulas quietas.
 
 @onready var _ball: Ball = $Ball

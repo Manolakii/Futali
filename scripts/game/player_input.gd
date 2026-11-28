@@ -79,6 +79,14 @@ func poll(deadzone: float) -> void:
 		_held[action] = kb or joy
 
 
+## Toma como "ya apretados" los botones que están apretados ahora (para que el
+## botón con el que se sale de la pausa no dispare un pase).
+func absorb(deadzone: float) -> void:
+	poll(deadzone)
+	for action: StringName in _held:
+		_was_held[action] = _held[action]
+
+
 func is_held(action: StringName) -> bool:
 	return _held.get(action, false)
 

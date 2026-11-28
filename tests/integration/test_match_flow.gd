@@ -2,7 +2,7 @@ extends GutTest
 ## El partido completo en la escena: festejo salteable, fin, gol de oro y revancha.
 ## Y el arquero atajando de verdad.
 
-const SCENE := preload("res://scenes/test_pitch.tscn")
+const SCENE := preload("res://scenes/match.tscn")
 
 var scene: Node3D
 var field: FieldPlay

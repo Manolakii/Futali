@@ -10,8 +10,14 @@ var running: bool = false
 ## Empieza un partido nuevo con los números de data/match.tres.
 func start(first_kickoff_team: int) -> void:
 	var m: MatchSettings = Balance.match_settings
+	var seconds: float = m.duration_seconds
+	var goals: int = 0
+	if PlayerManager.roster_active:
+		var option: Dictionary = PlayerManager.current_option()
+		seconds = option["seconds"]
+		goals = option["goals"]
 	rules = MatchRules.new()
-	rules.start(m.duration_seconds, first_kickoff_team, m.golden_goal)
+	rules.start(seconds, first_kickoff_team, m.golden_goal, goals)
 	running = true
 	Events.match_started.emit()
 	Events.score_changed.emit(rules.score)

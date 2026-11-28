@@ -9,6 +9,13 @@ const FEEL_PATH := "res://data/feel.tres"
 const MATCH_PATH := "res://data/match.tres"
 const GOALKEEPER_PATH := "res://data/goalkeepers/basic.tres"
 const GOALKEEPER_COMMON_PATH := "res://data/goalkeeper_common.tres"
+## Orden de los personajes en el lobby.
+const CHARACTER_PATHS: Array[String] = [
+	"res://data/characters/tali.tres",
+	"res://data/characters/croco.tres",
+	"res://data/characters/agucci.tres",
+	"res://data/characters/uwey.tres",
+]
 
 var ball: BallSettings
 var field: FieldSettings
@@ -18,6 +25,7 @@ var match_settings: MatchSettings
 ## Fase 3: un arquero igual para los dos arcos.
 var goalkeeper: GoalkeeperStats
 var goalkeeper_common: GoalkeeperCommon
+var characters: Array[CharacterStats] = []
 
 
 func _init() -> void:
@@ -33,6 +41,9 @@ func reload_all() -> void:
 	match_settings = _load(MATCH_PATH) as MatchSettings
 	goalkeeper = _load(GOALKEEPER_PATH) as GoalkeeperStats
 	goalkeeper_common = _load(GOALKEEPER_COMMON_PATH) as GoalkeeperCommon
+	characters.clear()
+	for path: String in CHARACTER_PATHS:
+		characters.append(_load(path) as CharacterStats)
 
 
 ## Guarda los números actuales en data/. Solo anda corriendo desde el editor.

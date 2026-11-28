@@ -21,6 +21,8 @@ const MESH_HEIGHT := 1.8
 @export var team: int = 0
 ## Cápsula quieta de prueba (sin controles).
 @export var is_dummy: bool = false
+## Índice del personaje en Balance.characters (por ahora solo cambia el nombre).
+@export var character: int = 0
 
 var field_play: FieldPlay
 var input := PlayerInput.new()

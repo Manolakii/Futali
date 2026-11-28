@@ -2,7 +2,7 @@ extends GutTest
 ## Prueba de humo de la escena: aprieta teclas de verdad y mira que la cápsula
 ## conduzca, patee y que el gol vuelva la pelota al medio.
 
-const SCENE := preload("res://scenes/test_pitch.tscn")
+const SCENE := preload("res://scenes/match.tscn")
 
 var scene: Node3D
 var field: FieldPlay

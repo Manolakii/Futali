@@ -7,6 +7,7 @@ extends CanvasLayer
 @export var field_play: FieldPlay
 @export var ball: Ball
 @export var camera: Camera3D
+@export var match_flow: MatchFlow
 
 const TEAM_NAMES: Array[String] = ["Equipo Champaka", "Equipo Pipo"]
 const GOAL_SUBLINES: Array[String] = [
@@ -32,12 +33,17 @@ var _save_left: float = 0.0
 var _result_panel: PanelContainer
 var _result_label: Label
 var _info: Label
+var _pause_panel: PanelContainer
+var _pause_label: Label
 ## Por jugador: [etiqueta, barra de stamina, barra de carga].
 var _tags: Dictionary[Player, Array] = {}
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
+	if match_flow != null:
+		match_flow.pause_changed.connect(_on_pause_changed)
 	Events.score_changed.connect(_on_score_changed)
 	Events.goal_celebration_started.connect(_on_goal_celebration_started)
 	Events.goal_celebration_finished.connect(_on_goal_celebration_finished)
@@ -136,8 +142,14 @@ func _on_match_finished(winner: int) -> void:
 	else:
 		var loser: int = 1 - winner
 		title = "¡Ganó el %s!\n%d a %d. El %s pide revancha." % [TEAM_NAMES[winner], score[winner], score[loser], TEAM_NAMES[loser]]
-	_result_label.text = "%s\n\nRevancha: A / Start (Espacio / Enter)" % title
+	var back: String = "   ·   Menú: B (Backspace)" if PlayerManager.roster_active else ""
+	_result_label.text = "%s\n\nRevancha: A / Start (Espacio / Enter)%s" % [title, back]
 	_result_panel.visible = true
+
+
+func _on_pause_changed(message: String) -> void:
+	_pause_label.text = message
+	_pause_panel.visible = message != ""
 
 
 func _on_keeper_saved(outcome: int, _position: Vector3) -> void:
@@ -162,7 +174,8 @@ func _sync_tags() -> void:
 		var device: String = "quieta"
 		if not p.is_dummy:
 			device = "teclado" if p.input.use_keyboard else "joystick %d" % (p.input.joy_device + 1)
-		label.text = "P%d · %s" % [p.player_index + 1, device]
+		var who: String = PlayerManager.character_name(p.character) if PlayerManager.roster_active else device
+		label.text = "P%d · %s" % [p.player_index + 1, who]
 		label.add_theme_font_size_override("font_size", 15)
 		label.add_theme_color_override("font_color", PlayerManager.color_for(p.player_index))
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -234,6 +247,24 @@ func _build() -> void:
 	_result_panel.visible = false
 	add_child(_result_panel)
 
+	# Cartel de pausa (también avisa si se desconecta un joystick).
+	_pause_panel = PanelContainer.new()
+	_pause_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_pause_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_pause_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var pbg := StyleBoxFlat.new()
+	pbg.bg_color = Color(0.1, 0.04, 0.04, 0.92)
+	pbg.set_corner_radius_all(12)
+	pbg.content_margin_left = 40.0
+	pbg.content_margin_right = 40.0
+	pbg.content_margin_top = 28.0
+	pbg.content_margin_bottom = 28.0
+	_pause_panel.add_theme_stylebox_override("panel", pbg)
+	_pause_label = _big_label(34)
+	_pause_panel.add_child(_pause_label)
+	_pause_panel.visible = false
+	add_child(_pause_panel)
+
 	_info = Label.new()
 	_info.position = Vector2(16.0, 12.0)
 	_info.add_theme_font_size_override("font_size", 16)
@@ -246,7 +277,7 @@ func _build() -> void:
 	help.text = "\n".join([
 		"Moverse: WASD / stick izq.   Sprint: Shift / RT   ·   Barrida: L / B   ·   Empujón (sin pelota): J / A",
 		"Pase: J / A   ·   Tiro: Espacio / X (mantené para cargar)   ·   Colocado: I + Espacio / R1 + X   ·   Globo: K / Y",
-		"F1 / Back: panel de números   ·   R: pelota al medio   ·   F2: cápsulas quietas",
+		"Start / Esc: pausa   ·   F1 / Back: panel de números   ·   R: pelota al medio   ·   F2: cápsulas quietas",
 	])
 	add_child(help)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)

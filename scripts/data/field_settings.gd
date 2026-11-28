@@ -14,5 +14,6 @@ extends Resource
 @export_range(0.5, 4.0, 0.1) var goal_depth: float
 @export_range(0.02, 0.3, 0.01) var post_radius: float
 @export_group("Jugadores")
-## Dónde arranca cada jugador (P1, P2, P3, P4), en metros (x = largo, y = ancho).
+## Dónde arrancan los jugadores del equipo que ataca hacia la derecha (el 1.º y el 2.º),
+## en metros (x = largo, y = ancho). El otro equipo arranca en los mismos lugares, espejados.
 @export var spawn_points: PackedVector2Array

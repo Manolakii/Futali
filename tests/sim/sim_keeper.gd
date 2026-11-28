@@ -3,7 +3,7 @@ extends GutTest
 ## Se corre aparte, en modo rápido:
 ##   godot --headless --fixed-fps 60 -s res://addons/gut/gut_cmdln.gd -gdir=res://tests/sim -gprefix=sim_ -gexit
 
-const SCENE := preload("res://scenes/test_pitch.tscn")
+const SCENE := preload("res://scenes/match.tscn")
 
 
 func _run_shots(count: int, label: String, tweak: Callable) -> void:

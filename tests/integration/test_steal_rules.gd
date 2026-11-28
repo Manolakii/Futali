@@ -2,7 +2,7 @@ extends GutTest
 ## Las reglas de robo de PERSONAJES.md, jugadas en la escena de verdad.
 ## P1 (teclado) contra P2 (cápsula quieta, equipo rival).
 
-const SCENE := preload("res://scenes/test_pitch.tscn")
+const SCENE := preload("res://scenes/match.tscn")
 
 var scene: Node3D
 var field: FieldPlay

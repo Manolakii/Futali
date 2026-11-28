@@ -1,8 +1,14 @@
 class_name MatchFlow
 extends Node
 ## El partido de punta a punta: saque inicial sorteado, goles, festejo salteable,
-## saque del medio, gol de oro, resultado y revancha.
+## saque del medio, gol de oro, resultado y revancha. También la pausa (Start / Esc)
+## y qué pasa si se desconecta un joystick (pausa y avisa).
 ## Las reglas (marcador, reloj) viven en MatchState / MatchRules.
+
+## Avisa al HUD qué mostrar en la pausa ("" = sacar el cartel).
+signal pause_changed(message: String)
+
+const LOBBY_SCENE := "res://scenes/lobby.tscn"
 
 @export var ball: Ball
 @export var field_play: FieldPlay
@@ -11,9 +17,15 @@ extends Node
 
 var _result_shown_at_usec: int = 0
 var _showing_result: bool = false
+var _paused: bool = false
+## Jugadores cuyo joystick se desconectó y todavía no volvió.
+var _disconnected: Array[int] = []
 
 
 func _ready() -> void:
+	# Tiene que seguir andando en la pausa, para poder salir de ella.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	Events.goal_scored.connect(_on_goal_scored)
 	Events.goal_celebration_finished.connect(_on_celebration_finished)
 	Events.match_finished.connect(_on_match_finished)
@@ -23,6 +35,29 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	MatchState.stop()
+	get_tree().paused = false
+
+
+func is_paused() -> bool:
+	return _paused
+
+
+## Pausa o sigue. Al seguir, los botones que estaban apretados no cuentan.
+func set_paused(value: bool, message: String = "") -> void:
+	_paused = value
+	get_tree().paused = value
+	if not value:
+		for p: Player in field_play.players:
+			p.input.absorb(Balance.player_base.stick_deadzone)
+	pause_changed.emit(message if value else "")
+
+
+## Vuelve al lobby (los que estaban siguen unidos, pero tienen que marcar "listo" de nuevo).
+func back_to_lobby() -> void:
+	for e: LobbyLogic.Entry in PlayerManager.lobby.entries:
+		e.ready = false
+	get_tree().paused = false
+	get_tree().change_scene_to_file(LOBBY_SCENE)
 
 
 ## Arranca un partido nuevo (o la revancha), con saque sorteado.
@@ -54,16 +89,49 @@ func _on_match_finished(_winner: int) -> void:
 	_result_shown_at_usec = Time.get_ticks_usec()
 
 
+func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	var entry := PlayerManager.entry_for_joy(device)
+	if entry == null:
+		return
+	if not connected:
+		if not _disconnected.has(entry.player_index):
+			_disconnected.append(entry.player_index)
+	else:
+		_disconnected.erase(entry.player_index)
+	if _disconnected.is_empty():
+		set_paused(true, "¡Volvió el joystick!\nApretá A / Start para seguir.")
+	else:
+		var names: PackedStringArray = []
+		for i: int in _disconnected:
+			names.append("P%d" % (i + 1))
+		set_paused(true, "Se desconectó el joystick de %s.\nEnchufalo de nuevo, o apretá A / Start para seguir sin él." % ", ".join(names))
+
+
 func _input(event: InputEvent) -> void:
 	if not _is_button_press(event):
+		return
+	if _paused:
+		if _is_confirm(event) or _is_pause_button(event):
+			_disconnected.clear()
+			set_paused(false)
+		elif _is_back(event) and PlayerManager.roster_active:
+			back_to_lobby()
+		get_viewport().set_input_as_handled()
+		return
+	if _is_pause_button(event) and not _showing_result:
+		set_paused(true, "Pausa\nA / Start: seguir   ·   B: volver al menú")
+		get_viewport().set_input_as_handled()
 		return
 	if MatchState.is_celebrating():
 		# Cualquier botón saltea el festejo.
 		MatchState.skip_celebration()
 	elif _showing_result:
 		var waited: float = float(Time.get_ticks_usec() - _result_shown_at_usec) / 1_000_000.0
-		if waited >= Balance.match_settings.result_input_delay and _is_confirm(event):
-			start_match()
+		if waited >= Balance.match_settings.result_input_delay:
+			if _is_confirm(event):
+				start_match()
+			elif _is_back(event) and PlayerManager.roster_active:
+				back_to_lobby()
 
 
 func _is_button_press(event: InputEvent) -> bool:
@@ -76,7 +144,25 @@ func _is_button_press(event: InputEvent) -> bool:
 	return false
 
 
-## Revancha: A / Start en joystick, Espacio / Enter / J en teclado.
+## Start / Esc: pausa.
+func _is_pause_button(event: InputEvent) -> bool:
+	if event is InputEventJoypadButton:
+		return (event as InputEventJoypadButton).button_index == JOY_BUTTON_START
+	if event is InputEventKey:
+		return (event as InputEventKey).physical_keycode == KEY_ESCAPE
+	return false
+
+
+## B / Backspace: volver.
+func _is_back(event: InputEvent) -> bool:
+	if event is InputEventJoypadButton:
+		return (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event is InputEventKey:
+		return (event as InputEventKey).physical_keycode in [KEY_BACKSPACE, KEY_L]
+	return false
+
+
+## Revancha / seguir: A / Start en joystick, Espacio / Enter / J en teclado.
 func _is_confirm(event: InputEvent) -> bool:
 	if event is InputEventJoypadButton:
 		var b: JoyButton = (event as InputEventJoypadButton).button_index

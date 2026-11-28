@@ -63,10 +63,9 @@ func reset_for_kickoff(team: int) -> void:
 	controller = null
 	tackle_carrier = null
 	ball.reset_to_center()
-	var spawns: PackedVector2Array = Balance.field.spawn_points
 	var kicker_placed: bool = false
 	for p: Player in players:
-		var spawn: Vector2 = spawns[p.player_index] if p.player_index < spawns.size() else Vector2.ZERO
+		var spawn: Vector2 = spawn_for(p)
 		if p.team == team and not kicker_placed:
 			spawn = Vector2(-p.attack_side() * Balance.match_settings.kickoff_distance, 0.0)
 			kicker_placed = true
@@ -92,7 +91,8 @@ func toggle_dummies() -> void:
 	spawn_players()
 
 
-## Arma los jugadores según los joysticks conectados (y el teclado si hay lugar).
+## Arma los jugadores: desde el lobby si se armó ahí; si no (escena de prueba),
+## según los joysticks conectados, con cápsulas quietas en los lugares vacíos.
 func spawn_players() -> void:
 	for p: Player in players:
 		remove_child(p)
@@ -101,28 +101,49 @@ func spawn_players() -> void:
 	controller = null
 	tackle_carrier = null
 
-	var joys: Array[int] = []
-	joys.assign(Input.get_connected_joypads())
-	var slots := DeviceSlots.build(joys, MAX_PLAYERS)
+	if PlayerManager.roster_active:
+		for e: LobbyLogic.Entry in PlayerManager.roster():
+			var device_kb: bool = e.device == LobbyLogic.KEYBOARD
+			_add_player(e.player_index, e.team, e.character, false, device_kb, -1 if device_kb else e.device)
+	else:
+		var joys: Array[int] = []
+		joys.assign(Input.get_connected_joypads())
+		var slots := DeviceSlots.build(joys, MAX_PLAYERS)
+		for i in MAX_PLAYERS:
+			var human: bool = i < slots.size()
+			if not human and not dummies_enabled:
+				continue
+			var kb: bool = human and slots[i].use_keyboard
+			var joy: int = slots[i].joy_device if human else -1
+			_add_player(i, i % 2, 0, not human, kb, joy)
+
+	# Cada uno a su lugar de arranque.
+	for p: Player in players:
+		p.reset_to(spawn_for(p))
+
+
+func _add_player(index: int, team: int, character: int, dummy: bool, keyboard: bool, joy: int) -> void:
+	var p := Player.new()
+	p.name = "P%d" % (index + 1)
+	p.player_index = index
+	p.team = team
+	p.character = character
+	p.ball = ball
+	p.field_play = self
+	p.is_dummy = dummy
+	p.input.use_keyboard = keyboard
+	p.input.joy_device = joy
+	add_child(p)
+	players.append(p)
+
+
+## Lugar de arranque: según el equipo y el orden dentro del equipo (espejado para el equipo 1).
+func spawn_for(p: Player) -> Vector2:
+	var mates: Array[Player] = players.filter(func(o: Player) -> bool: return o.team == p.team)
+	var slot: int = mates.find(p)
 	var spawns: PackedVector2Array = Balance.field.spawn_points
-	for i in MAX_PLAYERS:
-		var human: bool = i < slots.size()
-		if not human and not dummies_enabled:
-			continue
-		var p := Player.new()
-		p.name = "P%d" % (i + 1)
-		p.player_index = i
-		p.team = i % 2
-		p.ball = ball
-		p.field_play = self
-		p.is_dummy = not human
-		if human:
-			p.input.use_keyboard = slots[i].use_keyboard
-			p.input.joy_device = slots[i].joy_device
-		var spawn: Vector2 = spawns[i] if i < spawns.size() else Vector2(-3.0 + i * 2.0, 0.0)
-		p.position = Vector3(spawn.x, 0.0, spawn.y)
-		add_child(p)
-		players.append(p)
+	var spot: Vector2 = spawns[slot] if slot >= 0 and slot < spawns.size() else Vector2(-3.0 - 2.0 * slot, 0.0)
+	return spot if p.team == 0 else -spot
 
 
 func _physics_process(delta: float) -> void:
@@ -405,4 +426,7 @@ func _on_ball_reset() -> void:
 
 
 func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
-	spawn_players()
+	# En la escena de prueba se rearma sola. En un partido armado desde el lobby,
+	# lo maneja MatchFlow (pausa y avisa).
+	if not PlayerManager.roster_active:
+		spawn_players()
