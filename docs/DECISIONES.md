@@ -187,3 +187,17 @@ Cómo se anota:
   - Ataja aunque la pelota le pase por al costado o por atrás de su línea.
 - **Medición:** `tests/sim/sim_keeper.gd` patea 400 tiros variados (de 3 a 16 m, ángulos de hasta 75°, conduciendo antes de patear). Antes atajaba el 73 %, ahora el 81 %: rasantes 85 %, cargados 79 %, colocados 72 %. Ojo, es contra un tiro solo y sin rebotes: jugando, el porcentaje real va a ser más bajo. La meta del documento del arquero (55 a 65 %) se revisa en la Fase 5, con el contador de atajadas.
 - **Arreglo de un error:** una pelota pateada para atrás rebotaba en el cuerpo del que la pateaba y salía para adelante. Ahora, justo después de patear, la pelota atraviesa el propio cuerpo.
+
+## 2026-11-28 — Segundo ajuste del arquero
+
+### Decidido
+
+- **El arquero, más chico; el arco, más grande.** Con el arquero anterior no se podía hacer un gol. Tampoco tiene que ser muy fácil.
+- **El tiro colocado tiene comba:** es un tiro colocado de verdad.
+
+### Asumido
+
+- **Arco:** 6 m × 2,2 m (antes 5 × 2).
+- **Arquero:** cuerpo de 0,42 m de radio y 1,8 m de alto (antes 0,55 y 2,1). Alcance 1,0 m, reacción 0,14 s (sigue más rápida que la primera, de 0,19) y 5,2 m/s de costado.
+- **Comba del colocado:** sale abierto 14°, hacia el lado contrario al centro del arco, y se cierra justo hacia donde apuntaste (al segundo palo). El efecto dura mientras va por el aire; rodando se pierde rápido, y se corta al pegar en una pared o al tocarla alguien. Como el arquero calcula la línea recta, la comba lo engaña un poco: por eso es un arma.
+- **Simulación (400 tiros):** ataja el 62 % de los que van al arco. Rasantes 68 %, cargados 66 %, colocados 44 %, globos 76 %. Queda dentro de la meta del documento del arquero (55 a 65 %).

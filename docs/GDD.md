@@ -38,7 +38,7 @@ Fulbito arcade 2 vs 2 en cancha chica y cerrada, con los personajes de TalinortI
 ## 5. Cancha
 
 - **Cerrada, con paredes que rebotan.** La pelota nunca sale [decidido].
-- **Chica**, para que los 4 jugadores de campo estén siempre cerca de la pelota [decidido]. Medida inicial: **30 × 18 metros** (de pared a pared), arcos de 5 m de ancho y 2 m de alto [propuesta; se ajusta en el prototipo].
+- **Chica**, para que los 4 jugadores de campo estén siempre cerca de la pelota [decidido]. Medida inicial: **30 × 18 metros** (de pared a pared), arcos de 6 m de ancho y 2,2 m de alto (eran 5 × 2; se agrandaron probando, ver `DECISIONES.md`) [propuesta; se ajusta en el prototipo].
 - **Esquinas redondeadas**, para que la pelota no quede trabada [propuesta].
 - **Techo invisible** a unos 6 m, así un globo no se va al espacio [propuesta].
 - **Cancha principal: el patio del Salón Beláustegui**, en el asteroide Birig Bamba [decidido]. Pinta de baby fútbol de club de barrio, pero espacial: paredes con publicidades truchas del lore, el cielo estrellado arriba y vecinos alienígenas mirando [propuesta].
@@ -71,7 +71,7 @@ Fulbito arcade 2 vs 2 en cancha chica y cerrada, con los personajes de TalinortI
 - **Tiro:** fuerte y rasante.
 - **Tiro cargado:** mantenés apretado tiro y sale más fuerte. Si cargás de más, sale alto y torcido [propuesta].
 - **Globo:** tiro alto, para pasar por arriba de un rival o del arquero.
-- **Tiro colocado** [decidido 2026-11-28]: más suave y levantado a media altura, para ponerla en un rincón. Se hace con R1 + Tiro.
+- **Tiro colocado** [decidido 2026-11-28]: más suave, levantado a media altura y **con comba**: sale abierto y se cierra hacia donde apuntaste. Se hace con R1 + Tiro.
 - **Sprint:** correr más rápido, con stamina que se recarga [propuesta].
 - **Barrida / empujón:** sin la pelota, para robarla.
 - **Habilidad:** una por personaje, con cooldown (ver sección 9).
