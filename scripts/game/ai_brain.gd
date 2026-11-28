@@ -5,6 +5,8 @@ extends RefCounted
 ## Las cuentas están en AiLogic (código puro).
 
 var player: Player
+## Práctica "rival que presiona": solo defiende, y si se queda con la pelota se la devuelve.
+var defender_only: bool = false
 
 var _think_left: float = 0.0
 var _rng := RandomNumberGenerator.new()
@@ -93,6 +95,17 @@ func _decide(_delta: float) -> void:
 
 	# --- Con la pelota ---
 	if _has_ball():
+		if defender_only:
+			# Práctica: se la devuelvo al humano más cercano.
+			if _has_ball_time > 0.5 and not rival_pos.is_empty():
+				var nearest: Vector2 = rival_pos[0]
+				for r: Vector2 in rival_pos:
+					if r.distance_to(me) < nearest.distance_to(me):
+						nearest = r
+				_press(PlayerInput.PASS, nearest - ball_pos)
+			else:
+				_move = Vector2.ZERO
+			return
 		_with_ball(me, ball_pos, mates, rival_pos, goal_x, attack, s, f)
 		return
 

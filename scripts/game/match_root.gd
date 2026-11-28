@@ -22,6 +22,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key.physical_keycode:
 		KEY_R:
-			_ball.reset_to_center()
+			if PlayerManager.practice_mode() != &"":
+				_field_play.reset_for_practice()
+			else:
+				_ball.reset_to_center()
 		KEY_F2:
-			_field_play.cycle_fill_mode()
+			if not PlayerManager.roster_active:
+				_field_play.cycle_fill_mode()

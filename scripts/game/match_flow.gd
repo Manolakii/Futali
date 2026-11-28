@@ -7,6 +7,8 @@ extends Node
 
 ## Avisa al HUD qué mostrar en la pausa ("" = sacar el cartel).
 signal pause_changed(message: String)
+## En la práctica se cambió el rival.
+signal practice_changed(label: String)
 
 const LOBBY_SCENE := "res://scenes/lobby.tscn"
 
@@ -67,7 +69,10 @@ func start_match() -> void:
 	_showing_result = false
 	var first: int = randi() % 2
 	MatchState.start(first)
-	field_play.reset_for_kickoff(first)
+	if PlayerManager.practice_mode() != &"":
+		field_play.reset_for_practice()
+	else:
+		field_play.reset_for_kickoff(first)
 
 
 func is_showing_result() -> bool:
@@ -83,7 +88,18 @@ func _on_goal_scored(goal_side: int) -> void:
 
 
 func _on_celebration_finished(kickoff_team: int) -> void:
-	field_play.reset_for_kickoff(kickoff_team)
+	if PlayerManager.practice_mode() != &"":
+		field_play.reset_for_practice()
+	else:
+		field_play.reset_for_kickoff(kickoff_team)
+
+
+## Práctica: cambiar el rival (nada / quieto / presiona) en cualquier momento.
+func cycle_practice(step: int) -> void:
+	PlayerManager.cycle_practice(step)
+	field_play.spawn_players()
+	field_play.reset_for_practice()
+	practice_changed.emit(PlayerManager.current_option()["label"])
 
 
 func _on_match_finished(_winner: int) -> void:
@@ -110,6 +126,13 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# Práctica: cambiar el rival (antes del filtro, porque F2 no cuenta como "botón").
+	if PlayerManager.practice_mode() != &"" and not _paused and not _showing_result:
+		var step: int = _practice_step(event)
+		if step != 0:
+			get_viewport().set_input_as_handled()
+			cycle_practice(step)
+			return
 	if not _is_button_press(event):
 		return
 	if _paused:
@@ -144,6 +167,19 @@ func _is_button_press(event: InputEvent) -> bool:
 		# F1, F2 y R son de la escena de prueba: no cuentan.
 		return key.pressed and not key.echo and not (key.physical_keycode in [KEY_F1, KEY_F2, KEY_R])
 	return false
+
+
+## Práctica: cruz arriba/abajo o F2 cambian el rival.
+func _practice_step(event: InputEvent) -> int:
+	if event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		match (event as InputEventJoypadButton).button_index:
+			JOY_BUTTON_DPAD_UP: return -1
+			JOY_BUTTON_DPAD_DOWN: return 1
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo and k.physical_keycode == KEY_F2:
+			return 1
+	return 0
 
 
 ## Start / Esc: pausa.

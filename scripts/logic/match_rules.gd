@@ -15,6 +15,8 @@ var golden_goal: bool = false
 var golden_goal_enabled: bool = true
 ## Si es más de 0, gana el primero que llega a esta cantidad de goles (sin reloj).
 var goal_target: int = 0
+## Práctica: sin reloj y sin final.
+var practice: bool = false
 var phase: Phase = Phase.PLAYING
 ## Quién saca del medio (el que recibió el último gol, o el sorteado al empezar).
 var kickoff_team: int = 0
@@ -41,7 +43,7 @@ func start(duration: float, first_kickoff_team: int, with_golden_goal: bool = tr
 func tick(dt: float) -> int:
 	match phase:
 		Phase.PLAYING:
-			if golden_goal or goal_target > 0:
+			if golden_goal or goal_target > 0 or practice:
 				return 0
 			time_left = maxf(0.0, time_left - dt)
 			if time_left <= 0.0:
@@ -68,7 +70,7 @@ func register_goal(team: int, celebration_time: float) -> bool:
 	phase = Phase.CELEBRATING
 	_celebration_left = celebration_time
 	_celebration_elapsed = 0.0
-	_end_after_celebration = golden_goal or (goal_target > 0 and score[team] >= goal_target)
+	_end_after_celebration = not practice and (golden_goal or (goal_target > 0 and score[team] >= goal_target))
 	return true
 
 
@@ -89,6 +91,8 @@ func is_finished() -> bool:
 
 ## "2:59", o "A 5 goles" si se juega a goles.
 func clock_text() -> String:
+	if practice:
+		return "PRÁCTICA"
 	if goal_target > 0:
 		return "A %d goles" % goal_target
 	var secs: int = ceili(time_left)

@@ -18,6 +18,7 @@ func start(first_kickoff_team: int) -> void:
 		goals = option["goals"]
 	rules = MatchRules.new()
 	rules.start(seconds, first_kickoff_team, m.golden_goal, goals)
+	rules.practice = PlayerManager.practice_mode() != &""
 	running = true
 	Events.match_started.emit()
 	Events.score_changed.emit(rules.score)

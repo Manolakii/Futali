@@ -85,6 +85,26 @@ func reset_for_kickoff(team: int) -> void:
 	kickoff_pending = true
 
 
+## Práctica: los humanos arrancan en tres cuartos de cancha con la pelota al pie
+## del primero; el rival, entre ellos y el arco.
+func reset_for_practice() -> void:
+	controller = null
+	tackle_carrier = null
+	ball.reset_to_center()
+	kickoff_pending = false
+	kickoff_lock_left = 0.0
+	var human_i: int = 0
+	for p: Player in players:
+		if p.team == 0:
+			p.reset_to(Vector2(1.0, -3.0 + human_i * 6.0) if human_i > 0 else Vector2(1.0, 0.0))
+			human_i += 1
+		else:
+			p.reset_to(Vector2(8.5, 0.0))
+	for k: Goalkeeper in keepers:
+		k.reset_position()
+	ball.state.position = Vector2(1.8, 0.0)
+
+
 ## ¿Este jugador está sacando del medio? (sus patadas solo van para atrás)
 func is_taking_kickoff(p: Player) -> bool:
 	return kickoff_pending and p.team == kickoff_team
@@ -114,7 +134,22 @@ func spawn_players() -> void:
 	controller = null
 	tackle_carrier = null
 
-	if PlayerManager.roster_active:
+	var practice: StringName = PlayerManager.practice_mode()
+	if practice != &"":
+		# Práctica: los humanos atacan juntos; enfrente, nada, un quieto o uno que presiona.
+		var used_p: Array[int] = []
+		for e: LobbyLogic.Entry in PlayerManager.roster():
+			var kb: bool = e.device == LobbyLogic.KEYBOARD
+			_add_player(e.player_index, 0, e.character, false, kb, -1 if kb else e.device)
+			used_p.append(e.player_index)
+		if practice != &"none":
+			var idx: int = 0
+			while used_p.has(idx):
+				idx += 1
+			_add_player(idx, 1, 0, practice == &"dummy", false, -1, practice == &"press")
+			if practice == &"press":
+				players.back().brain.defender_only = true
+	elif PlayerManager.roster_active:
 		var used: Array[int] = []
 		for e: LobbyLogic.Entry in PlayerManager.roster():
 			var device_kb: bool = e.device == LobbyLogic.KEYBOARD

@@ -46,6 +46,7 @@ func _ready() -> void:
 	_build()
 	if match_flow != null:
 		match_flow.pause_changed.connect(_on_pause_changed)
+		match_flow.practice_changed.connect(func(label: String) -> void: _show_center(label + "\n(cruz arriba / abajo o F2 para cambiar)", 2.0))
 	Events.score_changed.connect(_on_score_changed)
 	Events.goal_celebration_started.connect(_on_goal_celebration_started)
 	Events.goal_celebration_finished.connect(_on_goal_celebration_finished)

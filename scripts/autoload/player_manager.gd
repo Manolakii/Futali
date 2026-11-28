@@ -26,7 +26,12 @@ const MATCH_OPTIONS: Array[Dictionary] = [
 	{"label": "El primero a 3 goles", "seconds": 0.0, "goals": 3},
 	{"label": "El primero a 5 goles", "seconds": 0.0, "goals": 5},
 	{"label": "El primero a 7 goles", "seconds": 0.0, "goals": 7},
+	{"label": "Práctica: vos contra el arquero", "seconds": 0.0, "goals": 0, "practice": &"none"},
+	{"label": "Práctica: con un rival quieto", "seconds": 0.0, "goals": 0, "practice": &"dummy"},
+	{"label": "Práctica: con un rival que presiona", "seconds": 0.0, "goals": 0, "practice": &"press"},
 ]
+## Rivales de la práctica, en el orden en que se cambian.
+const PRACTICE_MODES: Array[StringName] = [&"none", &"dummy", &"press"]
 const DEFAULT_MATCH_OPTION := 1
 
 var lobby := LobbyLogic.new()
@@ -58,6 +63,25 @@ func character_name(character: int) -> String:
 
 func current_option() -> Dictionary:
 	return MATCH_OPTIONS[clampi(match_option, 0, MATCH_OPTIONS.size() - 1)]
+
+
+## &"none", &"dummy" o &"press" si se eligió una práctica; &"" si es un partido.
+func practice_mode() -> StringName:
+	if not roster_active:
+		return &""
+	return current_option().get("practice", &"")
+
+
+## En la práctica, cambia el rival al siguiente (o al anterior).
+func cycle_practice(step: int) -> void:
+	var mode: StringName = practice_mode()
+	if mode == &"":
+		return
+	var i: int = PRACTICE_MODES.find(mode)
+	var next: StringName = PRACTICE_MODES[posmod(i + step, PRACTICE_MODES.size())]
+	for j in MATCH_OPTIONS.size():
+		if MATCH_OPTIONS[j].get("practice", &"") == next:
+			match_option = j
 
 
 func cycle_option(step: int) -> void:
