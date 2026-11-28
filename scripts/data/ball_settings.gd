@@ -19,6 +19,10 @@ extends Resource
 @export_range(0.0, 10.0, 0.1) var ground_bounce_min_speed: float
 ## Cuánta velocidad horizontal conserva en cada pique.
 @export_range(0.0, 1.0, 0.01) var ground_bounce_keep: float
+@export_group("Efecto")
+## Cuánto efecto pierde por segundo en el aire y rodando.
+@export_range(0.0, 10.0, 0.05) var air_spin_decay: float
+@export_range(0.0, 20.0, 0.1) var ground_spin_decay: float
 @export_group("Paredes")
 @export_range(0.0, 1.0, 0.01) var wall_restitution: float
 @export_range(0.0, 1.0, 0.01) var wall_tangent_keep: float

@@ -334,6 +334,7 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 	var speed: float = 0.0
 	var lift: float = 0.0
 	var power: float = 0.0
+	var spin: float = 0.0
 
 	match action:
 		PlayerInput.PASS:
@@ -349,6 +350,12 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 			aim = AimAssist.assist(aim, origin, _goal_targets(), placed_deg, placed_deg * s.aim_assist_window_mult)
 			speed = s.placed_speed
 			lift = s.placed_lift
+			# Comba: sale abierto y se cierra hacia donde apuntaste.
+			var goal_x: float = attack_side() * Balance.field.length * 0.5
+			var target: Vector2 = origin + aim * (absf(goal_x - origin.x) / maxf(0.2, absf(aim.x)))
+			var curve := KickLogic.curve_shot(origin, target, Vector2(goal_x, 0.0), speed, s.placed_curve_deg)
+			aim = curve.launch
+			spin = curve.spin
 		PlayerInput.SHOT:
 			var shot := KickLogic.shot_from_charge(charge_time, s, _rng)
 			aim = AimAssist.assist(aim, origin, _goal_targets(), assist_deg, window_deg)
@@ -361,6 +368,7 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 		# Saque del medio: solo para atrás o al costado.
 		aim = KickLogic.kickoff_direction(aim, attack_side())
 	ball.kick(aim.normalized() * speed, lift, self)
+	ball.state.spin = spin if not (field_play != null and field_play.is_taking_kickoff(self)) else 0.0
 	_retouch_left = s.retouch_delay
 	Events.ball_kicked.emit(action, power, ball.get_center())
 

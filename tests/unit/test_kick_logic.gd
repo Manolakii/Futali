@@ -55,3 +55,30 @@ func test_kickoff_backward_and_sideways_allowed() -> void:
 	assert_eq(KickLogic.kickoff_direction(Vector2(-1.0, 0.0), 1.0), Vector2(-1.0, 0.0))
 	assert_eq(KickLogic.kickoff_direction(Vector2(0.0, 1.0), 1.0), Vector2(0.0, 1.0))
 	assert_eq(KickLogic.kickoff_direction(Vector2(1.0, 0.0), -1.0), Vector2(1.0, 0.0), "el equipo que ataca a la izquierda saca hacia la derecha")
+
+
+func test_curve_shot_opens_away_from_center_and_bends_back() -> void:
+	# Desde la izquierda del arco, apuntando al palo derecho (lejos del centro hacia +y).
+	var origin := Vector2(5.0, 0.0)
+	var target := Vector2(15.0, 2.5)
+	var c := KickLogic.curve_shot(origin, target, Vector2(15.0, 0.0), 17.0, 14.0)
+	var aim: Vector2 = (target - origin).normalized()
+	assert_gt(c.launch.angle_to(aim) * c.spin, 0.0, "sale abierto y el efecto lo cierra hacia el objetivo")
+	assert_almost_eq(absf(rad_to_deg(c.launch.angle_to(aim))), 14.0, 0.01)
+
+
+func test_curve_shot_lands_near_target() -> void:
+	# Integrando el giro constante, llega al objetivo.
+	var origin := Vector2(4.0, -3.0)
+	var target := Vector2(15.0, 2.4)
+	var speed: float = 17.0
+	var c := KickLogic.curve_shot(origin, target, Vector2(15.0, 0.0), speed, 14.0)
+	var pos: Vector2 = origin
+	var vel: Vector2 = c.launch * speed
+	var dt: float = 1.0 / 240.0
+	for i in 2000:
+		vel = vel.rotated(c.spin * dt)
+		pos += vel * dt
+		if pos.x >= 15.0:
+			break
+	assert_almost_eq(pos.y, target.y, 0.25)

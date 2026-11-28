@@ -27,7 +27,7 @@ func _run_shots(count: int, label: String, tweak: Callable) -> void:
 		var dist: float = rng.randf_range(3.0, 16.0)
 		var ang: float = deg_to_rad(rng.randf_range(-75.0, 75.0))
 		var from := Vector2(15.0, 0.0) - Vector2.from_angle(ang) * dist
-		var aim_z: float = rng.randf_range(-2.2, 2.2)
+		var aim_z: float = rng.randf_range(-1.0, 1.0) * (Balance.field.goal_width * 0.5 - 0.3)
 		var dir: Vector2 = (Vector2(15.0, aim_z) - from).normalized()
 		var speed: float = 22.0
 		var lift: float = 0.0
@@ -48,7 +48,13 @@ func _run_shots(count: int, label: String, tweak: Callable) -> void:
 		from = ball.state.position
 		dir = (Vector2(15.0, aim_z) - from).normalized()
 		var before: int = MatchState.rules.score[0]
-		ball.kick(dir * speed, lift, null)
+		if kind == "colocado":
+			var target := Vector2(15.0, aim_z)
+			var curve := KickLogic.curve_shot(from, target, Vector2(15.0, 0.0), speed, Balance.player_base.placed_curve_deg)
+			ball.kick(curve.launch * speed, lift, null)
+			ball.state.spin = curve.spin
+		else:
+			ball.kick(dir * speed, lift, null)
 		var outcome := "afuera"
 		for f in 120:
 			await wait_physics_frames(1)
@@ -77,3 +83,4 @@ func _run_shots(count: int, label: String, tweak: Callable) -> void:
 func test_current() -> void:
 	Balance.reload_all()
 	await _run_shots(400, "ACTUAL", func() -> void: pass)
+

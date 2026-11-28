@@ -42,6 +42,8 @@ extends Resource
 ## Tiro colocado (R1 + X): más suave y levantado.
 @export_range(1.0, 40.0, 0.5) var placed_speed: float
 @export_range(0.0, 20.0, 0.1) var placed_lift: float
+## Comba del colocado: cuántos grados sale abierto antes de cerrarse.
+@export_range(0.0, 40.0, 0.5) var placed_curve_deg: float
 ## Cuánta más ayuda al apuntar tiene el colocado.
 @export_range(1.0, 4.0, 0.1) var placed_aim_assist_mult: float
 @export_group("Apuntar")

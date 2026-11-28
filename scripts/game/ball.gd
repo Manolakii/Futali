@@ -32,6 +32,7 @@ func _ready() -> void:
 
 func kick(velocity: Vector2, lift: float, kicker: Node) -> void:
 	holder = null
+	state.spin = 0.0
 	state.velocity = velocity
 	if lift > 0.0:
 		state.vertical_speed = lift

@@ -389,6 +389,7 @@ func _apply_dribble(p: Player, delta: float, s: PlayerBaseStats) -> void:
 	var b: BallSettings = Balance.ball
 	var bs := ball.state
 	var target: Vector2 = p.ground_position() + p.facing * (s.body_radius + b.radius + s.dribble_offset)
+	bs.spin = 0.0
 	var desired: Vector2 = p.velocity + (target - bs.position) * s.dribble_gain
 	bs.velocity = bs.velocity.lerp(desired, 1.0 - exp(-s.dribble_blend * delta))
 

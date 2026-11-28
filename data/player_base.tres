@@ -34,6 +34,7 @@ lob_lift = 9.0
 placed_speed = 17.0
 placed_lift = 6.5
 placed_aim_assist_mult = 1.5
+placed_curve_deg = 14.0
 aim_assist_joy_deg = 8.0
 aim_assist_kb_deg = 14.0
 aim_assist_window_mult = 3.0

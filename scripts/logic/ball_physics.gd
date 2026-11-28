@@ -11,6 +11,8 @@ class BallState:
 	var height: float = 0.0
 	var velocity: Vector2 = Vector2.ZERO
 	var vertical_speed: float = 0.0
+	## Efecto (comba): cuánto gira la dirección de la pelota, en radianes por segundo.
+	var spin: float = 0.0
 
 	func is_grounded() -> bool:
 		return height <= 0.0 and vertical_speed == 0.0
@@ -31,6 +33,14 @@ static func step(s: BallState, dt: float, b: BallSettings, f: FieldSettings) -> 
 	var r := StepResult.new()
 	var diameter: float = b.radius * 2.0
 	_step_vertical(s, dt, b, f, r)
+
+	# Comba: la dirección va girando de a poco. Rodando, se pierde rápido.
+	if s.spin != 0.0:
+		s.velocity = s.velocity.rotated(s.spin * dt)
+		var decay: float = b.ground_spin_decay if s.is_grounded() else b.air_spin_decay
+		s.spin *= exp(-decay * dt)
+		if absf(s.spin) < 0.01:
+			s.spin = 0.0
 
 	# Fricción del piso (solo rodando).
 	if s.is_grounded():
@@ -57,6 +67,7 @@ static func step(s: BallState, dt: float, b: BallSettings, f: FieldSettings) -> 
 			var restitution: float = b.net_restitution if c.soft[j] else b.wall_restitution
 			var tangent: Vector2 = s.velocity - n * vn
 			s.velocity = tangent * b.wall_tangent_keep - n * vn * restitution
+			s.spin = 0.0 # Al chocar pierde el efecto.
 			if not c.soft[j] and -vn > r.wall_impact:
 				r.wall_impact = -vn
 				r.wall_point = s.position - n * b.radius
@@ -76,6 +87,7 @@ static func _step_vertical(s: BallState, dt: float, b: BallSettings, f: FieldSet
 			var impact: float = -s.vertical_speed
 			if impact > b.ground_bounce_min_speed:
 				s.vertical_speed = impact * b.ground_restitution
+				s.spin *= 0.5
 				s.velocity *= b.ground_bounce_keep
 				r.ground_impact = impact
 			else:

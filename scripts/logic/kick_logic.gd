@@ -22,6 +22,35 @@ static func is_overcharged(charge_time: float, s: PlayerBaseStats) -> bool:
 	return charge_time > s.overcharge_time
 
 
+class CurveShot:
+	## Dirección en la que sale (abierta).
+	var launch: Vector2 = Vector2.ZERO
+	## Efecto en rad/s para que se cierre hacia el objetivo.
+	var spin: float = 0.0
+
+
+## Tiro con comba: sale abierto `curve_deg` grados y gira de a poco para llegar a
+## `target`. Se abre hacia el lado contrario al centro del arco y se cierra hacia
+## adentro (la clásica al segundo palo). Con giro constante, el ángulo inicial es la
+## mitad del giro total, así que spin = 2 · ángulo / tiempo de vuelo.
+static func curve_shot(origin: Vector2, target: Vector2, goal_center: Vector2, speed: float, curve_deg: float) -> CurveShot:
+	var res := CurveShot.new()
+	var to_target: Vector2 = target - origin
+	var aim: Vector2 = to_target.normalized()
+	if aim == Vector2.ZERO or speed <= 0.0 or curve_deg <= 0.0:
+		res.launch = aim
+		return res
+	var to_center: Vector2 = goal_center - origin
+	var bend: float = signf(aim.angle_to(to_center))
+	if bend == 0.0:
+		bend = 1.0
+	var theta: float = deg_to_rad(curve_deg)
+	var flight_time: float = to_target.length() / speed
+	res.launch = aim.rotated(-bend * theta)
+	res.spin = bend * 2.0 * theta / maxf(0.05, flight_time)
+	return res
+
+
 ## En el saque del medio la pelota no puede ir para adelante: si apuntás hacia el
 ## arco rival, sale espejada hacia atrás. Al costado sí se puede.
 static func kickoff_direction(aim: Vector2, attack_side: float) -> Vector2:

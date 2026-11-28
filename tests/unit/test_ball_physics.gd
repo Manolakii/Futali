@@ -22,6 +22,8 @@ func before_each() -> void:
 	b.wall_restitution = 0.75
 	b.wall_tangent_keep = 1.0
 	b.net_restitution = 0.1
+	b.air_spin_decay = 0.0
+	b.ground_spin_decay = 4.0
 	f = FieldSettings.new()
 	f.length = 30.0
 	f.width = 18.0
@@ -120,3 +122,26 @@ func test_high_shot_is_not_goal() -> void:
 	for i in 10:
 		r = BallPhysics.step(s, DT, b, f)
 		assert_eq(r.goal_side, 0)
+
+
+func test_spin_curves_the_ball() -> void:
+	b.air_spin_decay = 0.0
+	b.ground_spin_decay = 4.0
+	var s := BallPhysics.BallState.new()
+	s.height = 1.0
+	s.vertical_speed = 5.0
+	s.velocity = Vector2(15.0, 0.0)
+	s.spin = 1.0
+	for i in 20:
+		BallPhysics.step(s, DT, b, f)
+	assert_gt(s.velocity.y, 0.5, "dobló")
+
+
+func test_wall_kills_spin() -> void:
+	var s := BallPhysics.BallState.new()
+	s.position = Vector2(0.0, 8.0)
+	s.velocity = Vector2(0.0, 20.0)
+	s.spin = 2.0
+	for i in 10:
+		BallPhysics.step(s, DT, b, f)
+	assert_eq(s.spin, 0.0)

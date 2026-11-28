@@ -17,3 +17,5 @@ ground_bounce_keep = 0.92
 wall_restitution = 0.75
 wall_tangent_keep = 0.95
 net_restitution = 0.15
+air_spin_decay = 0.0
+ground_spin_decay = 4.0

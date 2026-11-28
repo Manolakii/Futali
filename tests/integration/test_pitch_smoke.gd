@@ -139,3 +139,19 @@ func test_respawn_keeps_clean_names() -> void:
 	field.spawn_players()
 	await wait_physics_frames(1)
 	assert_eq(field.players[0].name, &"P1")
+
+
+func test_placed_shot_has_curve() -> void:
+	_key(KEY_D, true)
+	await wait_seconds(0.5)
+	_key(KEY_I, true)
+	_key(KEY_SPACE, true)
+	await wait_physics_frames(3)
+	_key(KEY_SPACE, false)
+	_key(KEY_I, false)
+	_key(KEY_D, false)
+	await wait_physics_frames(2)
+	assert_ne(ball.state.spin, 0.0, "el colocado sale con efecto")
+	var heading_before: float = ball.state.velocity.angle()
+	await wait_physics_frames(15)
+	assert_gt(absf(angle_difference(heading_before, ball.state.velocity.angle())), 0.05, "y dobla en el aire")
