@@ -66,10 +66,6 @@ var _aerial_buffer_left: float = 0.0
 var _aerial_elapsed: float = 0.0
 var _aerial_hit: bool = false
 var _aerial_kind: StringName = &""
-## Súper tiro: en pleno minijuego, cuánto lleva y dónde está la zona dorada.
-var _super_aiming: bool = false
-var _super_elapsed: float = 0.0
-var _super_sweet: float = 0.7
 var _charge_time: float = 0.0
 var _buffered_action: StringName = &""
 var _buffered_charge: float = 0.0
@@ -112,7 +108,7 @@ func charge_ratio() -> float:
 
 
 func is_overcharged() -> bool:
-	return _charging and not _super_aiming and KickLogic.is_overcharged(_charge_time, Balance.player_base)
+	return _charging and KickLogic.is_overcharged(_charge_time, Balance.player_base)
 
 
 func stamina_ratio() -> float:
@@ -153,7 +149,6 @@ func knock_down() -> void:
 	_state_left = s.knockdown_time
 	_charging = false
 	_charge_time = 0.0
-	_super_aiming = false # Lo barrieron en pleno minijuego: perdió todo.
 	_buffered_action = &""
 
 
@@ -241,8 +236,6 @@ func _update_movement(delta: float, s: PlayerBaseStats) -> void:
 	var top_speed: float = s.sprint_speed if sprinting else s.run_speed
 	if is_staggered():
 		top_speed *= s.stagger_speed_mult
-	if _super_aiming:
-		top_speed = 0.0 # En el minijuego queda plantado (puede girar para apuntar).
 	velocity = MovementLogic.approach_velocity(velocity, move * top_speed, s.acceleration, s.deceleration, delta)
 	if move.length() > 0.1:
 		facing = MovementLogic.rotate_toward(facing, move.normalized(), s.turn_rate_deg, delta)
@@ -341,90 +334,16 @@ func _update_shot_button(delta: float, s: PlayerBaseStats) -> void:
 		if _ball_close(s):
 			_charging = true
 			_charge_time += delta
-			if _super_aiming:
-				_super_elapsed += delta
-				if _super_elapsed >= Balance.super_shot.max_aim_time:
-					_finish_super(SuperShotLogic.Grade.MISS, s) # Tardó demasiado.
-			elif _charge_time >= s.charge_full_time and _can_start_super():
-				_start_super()
 		else:
 			_charging = false
 			_charge_time = 0.0
-			_super_aiming = false
 
 	if input.is_released(PlayerInput.SHOT):
-		if _super_aiming:
-			var ss: SuperShotSettings = Balance.super_shot
-			_finish_super(SuperShotLogic.grade(super_cursor(), _super_sweet, ss.perfect_half_width, ss.good_half_width), s)
-		elif not _placing:
+		if not _placing:
 			_buffer_action(PlayerInput.SHOT, _charge_time, s)
 		_charging = false
 		_charge_time = 0.0
 		_placing = false
-
-
-# --- Súper tiro ---
-
-## ¿Puede arrancar el minijuego? Cerca del arco rival, con la pelota, y si el equipo lo tiene listo.
-func _can_start_super() -> bool:
-	if field_play == null or not field_play.super_ready(team) or field_play.is_taking_kickoff(self):
-		return false
-	var goal_x: float = attack_side() * Balance.field.length * 0.5
-	return SuperShotLogic.in_zone(ground_position(), goal_x, Balance.super_shot.zone_distance)
-
-
-func _start_super() -> void:
-	var ss: SuperShotSettings = Balance.super_shot
-	_super_aiming = true
-	_super_elapsed = 0.0
-	_super_sweet = _rng.randf_range(ss.sweet_min, ss.sweet_max)
-	Events.super_aim_started.emit(self)
-
-
-func is_super_aiming() -> bool:
-	return _super_aiming
-
-
-## Dónde está el cursor del minijuego (0 a 1).
-func super_cursor() -> float:
-	return SuperShotLogic.cursor(_super_elapsed, Balance.super_shot.cursor_period)
-
-
-## Dónde está la zona dorada (0 a 1).
-func super_sweet() -> float:
-	return _super_sweet
-
-
-## Patea según cómo soltó: perfecto = súper tiro; bueno = tiro cargado; mal = alto y torcido.
-func _finish_super(result: SuperShotLogic.Grade, s: PlayerBaseStats) -> void:
-	_super_aiming = false
-	_charging = false
-	_charge_time = 0.0
-	_placing = true # Que soltar el botón después no dispare otro tiro.
-	if not _can_kick(s):
-		return
-	match result:
-		SuperShotLogic.Grade.PERFECT:
-			_do_super_kick(s)
-		SuperShotLogic.Grade.GOOD:
-			_do_kick(PlayerInput.SHOT, s.charge_full_time, s)
-		SuperShotLogic.Grade.MISS:
-			_do_kick(PlayerInput.SHOT, s.overcharge_time + 0.1, s)
-	if field_play != null:
-		field_play.use_super(team)
-
-
-func _do_super_kick(s: PlayerBaseStats) -> void:
-	var ss: SuperShotSettings = Balance.super_shot
-	var aim: Vector2 = input.move.normalized() if input.move.length() > 0.1 else facing
-	aim = AimAssist.assist(aim, ball.state.position, _goal_targets(), ss.aim_assist_deg, ss.aim_assist_deg * s.aim_assist_window_mult)
-	ball.kick(aim.normalized() * ss.speed, ss.lift, self)
-	ball.super_shot = true
-	ball.super_team = team
-	ball.chain_team = team
-	_retouch_left = s.retouch_delay
-	Events.ball_kicked.emit(&"super", 1.0, ball.get_center())
-	Events.super_shot_fired.emit(team, ball.get_center())
 
 
 ## La pelota está cerca y se puede patear: es mía o está suelta. Si la lleva un

@@ -41,8 +41,7 @@ func test_ai_with_ball_near_goal_shoots() -> void:
 	p3.reset_to(Vector2(7.0, 1.0))
 	ball.reset_to_center()
 	ball.state.position = Vector2(7.7, 1.0)
-	# Puede probar el súper tiro: cargar + minijuego (como mucho, 0,7 + 2,5 s).
-	await wait_seconds(Balance.player_base.charge_full_time + Balance.super_shot.max_aim_time + 0.4)
+	await wait_seconds(1.5)
 	assert_signal_emitted(Events, "ball_kicked", "la IA pateó")
 	assert_eq(ball.last_player, p3, "fue P3 (aunque después la haya tocado el arquero)")
 

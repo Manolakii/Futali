@@ -36,10 +36,10 @@ func is_celebrating() -> bool:
 
 
 ## Anota el gol del equipo `team`. `scorer` es el último jugador que la tocó.
-func register_goal(team: int, scorer: Node, value: int = 1) -> bool:
+func register_goal(team: int, scorer: Node) -> bool:
 	if not running:
 		return false
-	if not rules.register_goal(team, Balance.match_settings.celebration_time, value):
+	if not rules.register_goal(team, Balance.match_settings.celebration_time):
 		return false
 	Events.score_changed.emit(rules.score)
 	Events.goal_celebration_started.emit(team, scorer)

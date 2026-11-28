@@ -29,9 +29,6 @@ var tackle_carrier: Player = null
 
 ## Tiempo que queda para que otro "empate" la pelota que se acaba de ganar suelta.
 var _contest_left: float = 0.0
-## Súper tiro: segundos que le faltan a cada equipo para tenerlo de nuevo.
-var super_cooldown: Array[float] = [0.0, 0.0]
-
 ## Hace cuánto la tiene el que la lleva (para saber si la pateó de primera).
 var control_time: float = 0.0
 
@@ -86,14 +83,6 @@ func reset_for_kickoff(team: int) -> void:
 	kickoff_team = team
 	kickoff_lock_left = Balance.match_settings.kickoff_lock_time
 	kickoff_pending = true
-
-
-func super_ready(team: int) -> bool:
-	return super_cooldown[team] <= 0.0
-
-
-func use_super(team: int) -> void:
-	super_cooldown[team] = Balance.super_shot.team_cooldown
 
 
 ## ¿Este jugador está sacando del medio? (sus patadas solo van para atrás)
@@ -189,8 +178,6 @@ func _physics_process(delta: float) -> void:
 		return
 	var s: PlayerBaseStats = Balance.player_base
 	kickoff_lock_left -= delta
-	for t in 2:
-		super_cooldown[t] = maxf(0.0, super_cooldown[t] - delta)
 	_separate_players(s)
 	_bodies_vs_keepers(s)
 	_apply_kickoff_lock(s)

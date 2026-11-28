@@ -95,7 +95,6 @@ func _rebuild() -> void:
 		["ARQUERO", Balance.goalkeeper],
 		["ARQUEROS (COMÚN)", Balance.goalkeeper_common],
 		["IA DE CAMPO", Balance.ai],
-		["SÚPER TIRO", Balance.super_shot],
 	]
 	for section: Array in sections:
 		var res := section[1] as Resource

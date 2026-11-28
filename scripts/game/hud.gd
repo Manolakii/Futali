@@ -8,7 +8,6 @@ extends CanvasLayer
 @export var ball: Ball
 @export var camera: Camera3D
 @export var match_flow: MatchFlow
-@export var super_duel: SuperDuel
 
 const TEAM_NAMES: Array[String] = ["Equipo Champaka", "Equipo Pipo"]
 const GOAL_SUBLINES: Array[String] = [
@@ -35,11 +34,6 @@ var _result_panel: PanelContainer
 var _result_label: Label
 var _info: Label
 var _fill_label: Label
-## Barras de los minijuegos del súper tiro (la del que patea y la del arquero).
-var _aim_bar: Control
-var _duel_bar: Control
-var _duel_label: Label
-var _super_label: Label
 var _pause_panel: PanelContainer
 var _pause_label: Label
 ## Por jugador (id del nodo): [jugador, etiqueta, barra de stamina, barra de carga].
@@ -61,8 +55,6 @@ func _ready() -> void:
 	Events.keeper_saved.connect(_on_keeper_saved)
 	Events.one_touch_kick.connect(_on_one_touch_kick)
 	Events.aerial_strike.connect(_on_aerial_strike)
-	Events.super_shot_fired.connect(_on_super_shot_fired)
-	Events.super_duel_result.connect(_on_super_duel_result)
 
 
 func _process(delta: float) -> void:
@@ -77,7 +69,6 @@ func _process(delta: float) -> void:
 
 	if field_play == null or camera == null:
 		return
-	_update_super_hud()
 	_sync_tags()
 	if not PlayerManager.roster_active:
 		_fill_label.text = "Lugares vacíos: %s (F2)" % field_play.fill_mode_name()
@@ -135,8 +126,6 @@ func _on_goal_celebration_started(team: int, scorer: Node) -> void:
 			who = " en contra de P%d" % (p.player_index + 1)
 			sub = OWN_GOAL_SUBLINES[randi() % OWN_GOAL_SUBLINES.size()]
 	var golden: String = "\n¡Y ES GOL DE ORO!" if MatchState.rules.golden_goal else ""
-	if MatchState.rules.last_goal_value > 1:
-		golden = ("\n¡¡GOL DOBLE!! Vale %d." % MatchState.rules.last_goal_value) + golden
 	_show_center("¡GOOOL%s!\n%s%s" % [who, sub, golden], Balance.match_settings.celebration_time + 0.2)
 	_hint_label.visible = true
 
@@ -163,69 +152,6 @@ func _on_match_finished(winner: int) -> void:
 	var back: String = "   ·   Menú: B (Backspace)" if PlayerManager.roster_active else ""
 	_result_label.text = "%s\n\nRevancha: A / Start (Espacio / Enter)%s" % [title, back]
 	_result_panel.visible = true
-
-
-## Las barras de los minijuegos y si cada equipo tiene el súper listo.
-func _update_super_hud() -> void:
-	var lines: PackedStringArray = []
-	for t in 2:
-		var left: float = field_play.super_cooldown[t]
-		lines.append("%s: %s" % [TEAM_NAMES[t], "SÚPER LISTO" if left <= 0.0 else "súper en %d s" % ceili(left)])
-	_super_label.text = "   ·   ".join(lines)
-
-	# Barra del que patea, arriba suyo.
-	var aiming: Player = null
-	for p: Player in field_play.players:
-		if p.is_super_aiming():
-			aiming = p
-	_aim_bar.visible = aiming != null
-	if aiming != null:
-		var head: Vector3 = aiming.global_position + Vector3.UP * (Balance.player_base.body_height + 1.0)
-		_aim_bar.position = camera.unproject_position(head) - Vector2(_aim_bar.size.x * 0.5, 40.0)
-		var ss: SuperShotSettings = Balance.super_shot
-		_aim_bar.set_meta("cursor", aiming.super_cursor())
-		_aim_bar.set_meta("sweet", aiming.super_sweet())
-		_aim_bar.set_meta("perfect", ss.perfect_half_width)
-		_aim_bar.set_meta("good", ss.good_half_width)
-		_aim_bar.queue_redraw()
-
-	# Barra del arquero, abajo al medio.
-	var duel_on: bool = super_duel != null and super_duel.active
-	_duel_bar.visible = duel_on
-	_duel_label.visible = duel_on
-	if duel_on:
-		_duel_bar.set_meta("cursor", super_duel.cursor())
-		_duel_bar.set_meta("sweet", super_duel.sweet)
-		_duel_bar.set_meta("perfect", Balance.super_shot.duel_half_width)
-		_duel_bar.set_meta("good", 0.0)
-		_duel_bar.queue_redraw()
-
-
-## Dibuja una barra de minijuego: zona buena (amarilla), zona perfecta (dorada o verde) y el cursor.
-func _draw_minigame_bar(bar: Control, perfect_color: Color) -> void:
-	var w: float = bar.size.x
-	var h: float = bar.size.y
-	bar.draw_rect(Rect2(0, 0, w, h), Color(0, 0, 0, 0.75))
-	var sweet: float = bar.get_meta("sweet", 0.5)
-	var good: float = bar.get_meta("good", 0.0)
-	var perfect: float = bar.get_meta("perfect", 0.1)
-	if good > 0.0:
-		bar.draw_rect(Rect2((sweet - good) * w, 0, good * 2.0 * w, h), Color(1.0, 0.85, 0.2, 0.35))
-	bar.draw_rect(Rect2((sweet - perfect) * w, 0, perfect * 2.0 * w, h), perfect_color)
-	var c: float = bar.get_meta("cursor", 0.0) * w
-	bar.draw_rect(Rect2(c - 3.0, -6.0, 6.0, h + 12.0), Color.WHITE)
-	bar.draw_rect(Rect2(0, 0, w, h), Color.WHITE, false, 2.0)
-
-
-func _on_super_shot_fired(_team: int, pos: Vector3) -> void:
-	_popup("¡¡SÚPER TIRO!!", pos, 56, Color(1.0, 0.8, 0.2), -140.0)
-
-
-func _on_super_duel_result(saved: bool) -> void:
-	var text: String = "¡LA TAPÓ! ¡QUÉ ATAJADA!" if saved else "¡Le rompió las manos!"
-	_save_label.text = text
-	_save_label.visible = true
-	_save_left = 1.5
 
 
 ## Cartelito que sale de la pelota y sube: "¡DE PRIMERA!", "¡x2!".
@@ -360,34 +286,6 @@ func _build() -> void:
 	_result_panel.add_child(_result_label)
 	_result_panel.visible = false
 	add_child(_result_panel)
-
-	# Súper tiro: cuándo está listo para cada equipo (abajo del marcador).
-	_super_label = _big_label(18)
-	top.add_child(_super_label)
-
-	# Barra del minijuego del que patea (arriba suyo) y del arquero (abajo al medio).
-	_aim_bar = Control.new()
-	_aim_bar.size = Vector2(220.0, 22.0)
-	_aim_bar.visible = false
-	_aim_bar.draw.connect(func() -> void: _draw_minigame_bar(_aim_bar, Color(1.0, 0.75, 0.1)))
-	add_child(_aim_bar)
-	_duel_bar = Control.new()
-	_duel_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_duel_bar.offset_left = -240.0
-	_duel_bar.offset_right = 240.0
-	_duel_bar.offset_top = -170.0
-	_duel_bar.offset_bottom = -140.0
-	_duel_bar.visible = false
-	_duel_bar.draw.connect(func() -> void: _draw_minigame_bar(_duel_bar, Color(0.2, 1.0, 0.4)))
-	add_child(_duel_bar)
-	_duel_label = _big_label(34)
-	_duel_label.text = "¡TAPALA! Apretá A (Espacio) en lo verde"
-	_duel_label.add_theme_color_override("font_color", Color(0.4, 1.0, 0.5))
-	_duel_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_duel_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_duel_label.offset_top = -230.0
-	_duel_label.visible = false
-	add_child(_duel_label)
 
 	# Cartel de pausa (también avisa si se desconecta un joystick).
 	_pause_panel = PanelContainer.new()
