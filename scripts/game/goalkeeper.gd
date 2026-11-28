@@ -100,7 +100,9 @@ func _physics_process(delta: float) -> void:
 			if _state_left <= 0.0:
 				state = State.POSITIONING
 
-	if state != State.HOLDING and state != State.DOWN and _retouch_left <= 0.0:
+	if ball.super_shot and ball.super_team != team:
+		_handle_super_shot()
+	elif state != State.HOLDING and state != State.DOWN and _retouch_left <= 0.0:
 		_check_contact(common)
 	_clamp_to_area(common)
 	_prev_ball_pos = ball.state.position
@@ -271,6 +273,29 @@ func _save(common: GoalkeeperCommon) -> void:
 			ball.kick(dir * _rng.randf_range(common.rebound_speed_min, common.rebound_speed_max), 1.0, self)
 			_finish_dive(common)
 	Events.keeper_saved.emit(outcome, ball.get_center())
+
+
+## Súper tiro rival: si ganó el minijuego, se estira y lo tapa (rebote); si no,
+## la pelota le rompe las manos.
+func _handle_super_shot() -> void:
+	if not ball.super_save_ready:
+		return
+	var bs := ball.state
+	var toward_goal: bool = bs.velocity.x * side > 0.0
+	var near_line: bool = absf(bs.position.x - position.x) < 1.2
+	if not toward_goal or not near_line or not _ball_in_field():
+		return
+	if absf(bs.position.y) > Balance.field.goal_width * 0.5 + 0.5:
+		return # Iba afuera: que siga.
+	# ¡Atajadón! Se tira justo donde va la pelota.
+	position.z = clampf(bs.position.y, -Balance.goalkeeper_common.area_width * 0.5, Balance.goalkeeper_common.area_width * 0.5)
+	_dive_start_z = position.z - 1.0
+	var dir := Vector2(-side, _rng.randf_range(-0.6, 0.6)).normalized()
+	ball.kick(dir * Balance.super_shot.save_rebound_speed, 2.5, self)
+	state = State.DOWN
+	_state_left = stats.ground_time
+	_retouch_left = Balance.goalkeeper_common.retouch_delay
+	Events.keeper_saved.emit(GoalkeeperLogic.Save.REBOUND, ball.get_center())
 
 
 # --- Con la pelota ---

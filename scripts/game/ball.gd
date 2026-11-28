@@ -19,6 +19,10 @@ var one_timer: bool = false
 var time_since_kick: float = 0.0
 ## El último jugador que la PATEÓ (no cuenta conducirla). Para el "de primera".
 var last_kick_player: Node = null
+## Súper tiro en vuelo: de qué equipo, y si el arquero lo va a tapar (minijuego).
+var super_shot: bool = false
+var super_team: int = -1
+var super_save_ready: bool = false
 ## Pase "medio teledirigido": dobla un poco hacia este compañero mientras dure.
 var homing_target: Node3D = null
 var homing_left: float = 0.0
@@ -49,6 +53,7 @@ func kick(velocity: Vector2, lift: float, kicker: Node) -> void:
 	time_since_kick = 0.0
 	one_timer = false
 	homing_target = null
+	clear_super()
 	last_kick_player = kicker if kicker is Player else null
 	state.velocity = velocity
 	if lift > 0.0:
@@ -60,11 +65,18 @@ func kick(velocity: Vector2, lift: float, kicker: Node) -> void:
 func mark_touch(toucher: Node) -> void:
 	if toucher != last_kick_player:
 		homing_target = null # La tocó otro: se terminó el pase.
+		clear_super()
 	last_kicker = toucher
 	if toucher is Player:
 		last_player = toucher
 	else:
 		reset_chain()
+
+
+func clear_super() -> void:
+	super_shot = false
+	super_team = -1
+	super_save_ready = false
 
 
 func reset_chain() -> void:
@@ -103,6 +115,7 @@ func reset_to_center() -> void:
 	holder = null
 	time_since_kick = 0.0
 	last_kick_player = null
+	clear_super()
 	reset_chain()
 	_update_visuals(0.0)
 	Events.ball_reset.emit()
@@ -196,8 +209,11 @@ func _update_trail() -> void:
 		dir.y = 0.0
 		var side: Vector3 = Vector3.UP.cross(dir.normalized()) if dir.length_squared() > 1e-6 else Vector3.RIGHT
 		var t: float = float(i) / float(count - 1)
-		var half_width: float = feel.trail_width * 0.5 * t * clampf(speed() / 22.0, 0.6, 1.8)
+		var half_width: float = feel.trail_width * 0.5 * t * clampf(speed() / 22.0, 0.6, 1.8) * (2.2 if super_shot else 1.0)
 		var color := Color(0.4, 0.9, 1.0, 0.75 * t) if one_timer else Color(1.0, 0.95, 0.7, 0.6 * t)
+		if super_shot:
+			color = PlayerManager.team_color(super_team).lightened(0.4)
+			color.a = 0.95 * t
 		_trail_mesh.surface_set_color(color)
 		_trail_mesh.surface_add_vertex(p - side * half_width)
 		_trail_mesh.surface_set_color(color)
@@ -257,6 +273,12 @@ func _process(_delta: float) -> void:
 	var left: float = float(_flash_until_usec - Time.get_ticks_usec()) / 1_000_000.0
 	var flash_time: float = maxf(0.001, Balance.feel.kick_flash_time)
 	_ball_material.emission_energy_multiplier = clampf(left / flash_time, 0.0, 1.0) * 4.0
+	if super_shot:
+		# El súper tiro brilla con el color del equipo.
+		_ball_material.emission = PlayerManager.team_color(super_team).lightened(0.3)
+		_ball_material.emission_energy_multiplier = 3.0 + sin(Time.get_ticks_msec() * 0.03) * 1.5
+	else:
+		_ball_material.emission = Color(1.0, 0.85, 0.5)
 
 
 func _on_ball_kicked(kind: StringName, power: float, _position: Vector3) -> void:

@@ -17,6 +17,7 @@ func _ready() -> void:
 	Events.player_tackled.connect(_on_player_tackled)
 	Events.one_touch_kick.connect(_on_one_touch_kick)
 	Events.aerial_strike.connect(_on_aerial_strike)
+	Events.super_shot_fired.connect(_on_super_shot_fired)
 
 
 func hitstop(duration: float) -> void:
@@ -98,6 +99,14 @@ func _on_aerial_strike(kind: StringName, pos: Vector3) -> void:
 	_burst(pos, Vector3.UP, feel.kick_particles, 9.0, Color(1.0, 1.0, 0.6))
 	if kind == &"chilena":
 		slowmo(feel.chilena_slowmo_scale, feel.chilena_slowmo_time)
+
+
+func _on_super_shot_fired(team: int, pos: Vector3) -> void:
+	var ss: SuperShotSettings = Balance.super_shot
+	hitstop(Balance.feel.hitstop_charged_shot * 1.5)
+	shake(0.9)
+	_burst(pos, Vector3.UP, 50, 14.0, PlayerManager.team_color(team).lightened(0.4))
+	slowmo(ss.slowmo_scale, ss.slowmo_time)
 
 
 func _on_goal_scored(_side: int) -> void:

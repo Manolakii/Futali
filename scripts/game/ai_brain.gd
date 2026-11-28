@@ -16,6 +16,10 @@ var _has_ball_time: float = 0.0
 var _kickoff_wait: float = 0.0
 ## Para los centros: a qué lugar del área está yendo (-1 = ninguno).
 var _box_run: int = -1
+## Súper tiro: si va a intentar clavarlo en lo dorado, o soltar en un momento al azar.
+var _super_go_perfect: bool = false
+var _super_release_at: float = 0.0
+var _super_time: float = 0.0
 
 
 func _init(p: Player) -> void:
@@ -33,6 +37,7 @@ func update(delta: float) -> void:
 		if _hold[action] <= 0.0:
 			_hold.erase(action)
 	_has_ball_time = _has_ball_time + delta if _has_ball() else 0.0
+	_update_super(delta)
 
 	_think_left -= delta
 	if _think_left <= 0.0:
@@ -43,6 +48,25 @@ func update(delta: float) -> void:
 	inp.sprint = _sprint
 	for action: StringName in PlayerInput.KEYBOARD_BUTTONS:
 		inp.set_virtual(action, _hold.has(action))
+
+
+## En pleno minijuego del súper tiro: decide cuándo soltar.
+func _update_super(delta: float) -> void:
+	if not player.is_super_aiming():
+		_super_time = 0.0
+		return
+	if _super_time == 0.0:
+		_super_go_perfect = _rng.randf() < Balance.super_shot.ai_perfect_chance
+		_super_release_at = _rng.randf_range(0.3, 1.6)
+	_super_time += delta
+	var ss: SuperShotSettings = Balance.super_shot
+	var release: bool = false
+	if _super_go_perfect:
+		release = absf(player.super_cursor() - player.super_sweet()) <= ss.perfect_half_width * 0.6
+	else:
+		release = _super_time >= _super_release_at
+	if release:
+		_hold.erase(PlayerInput.SHOT)
 
 
 func _has_ball() -> bool:
@@ -201,6 +225,15 @@ func _with_ball(me: Vector2, ball_pos: Vector2, mates: Array[Player], rival_pos:
 		var target := AiLogic.shot_target(goal_x, keeper_z, f.goal_width * 0.5, 0.6)
 		var aim: Vector2 = (target - ball_pos).normalized().rotated(deg_to_rad(_rng.randf_range(-s.aim_error_deg, s.aim_error_deg)))
 		var roll: float = _rng.randf()
+		# ¿Súper tiro? Si el equipo lo tiene listo y nadie lo apura.
+		var nearest_rival: float = INF
+		for r: Vector2 in rival_pos:
+			nearest_rival = minf(nearest_rival, r.distance_to(me))
+		var ss: SuperShotSettings = Balance.super_shot
+		var free: bool = nearest_rival > ss.ai_min_free_distance
+		if player.field_play.super_ready(player.team) and free and SuperShotLogic.in_zone(me, goal_x, ss.zone_distance):
+			_press(PlayerInput.SHOT, aim, Balance.player_base.charge_full_time + ss.max_aim_time)
+			return
 		if roll < s.placed_chance:
 			_press(PlayerInput.PLACE_MOD, aim, 0.1)
 			_press(PlayerInput.SHOT, aim, 0.03)

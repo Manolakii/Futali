@@ -10,6 +10,18 @@ signal one_touch_kick(links: int, position: Vector3)
 ## Remate aéreo: `kind` es &"header", &"volley" o &"chilena".
 @warning_ignore("unused_signal")
 signal aerial_strike(kind: StringName, position: Vector3)
+## Alguien arrancó el minijuego del súper tiro.
+@warning_ignore("unused_signal")
+signal super_aim_started(player: Node)
+## Salió un súper tiro del equipo `team`.
+@warning_ignore("unused_signal")
+signal super_shot_fired(team: int, position: Vector3)
+## Arrancó el minijuego del arquero para el equipo `defending_team` (con humanos).
+@warning_ignore("unused_signal")
+signal super_duel_started(defending_team: int)
+## Se decidió el minijuego del arquero: `saved` = el arquero lo va a tapar.
+@warning_ignore("unused_signal")
+signal super_duel_result(saved: bool)
 ## La pelota pegó en una pared o un palo.
 @warning_ignore("unused_signal")
 signal ball_hit_wall(position: Vector3, normal: Vector3, impact_speed: float)

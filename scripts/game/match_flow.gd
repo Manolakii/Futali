@@ -65,6 +65,7 @@ func back_to_lobby() -> void:
 ## Arranca un partido nuevo (o la revancha), con saque sorteado.
 func start_match() -> void:
 	_showing_result = false
+	field_play.super_cooldown = [0.0, 0.0]
 	var first: int = randi() % 2
 	MatchState.start(first)
 	field_play.reset_for_kickoff(first)
@@ -79,7 +80,9 @@ func _on_goal_scored(goal_side: int) -> void:
 		return
 	# Gol en el arco derecho (+x) = gol del equipo 0, que ataca para ese lado.
 	var team: int = 0 if goal_side > 0 else 1
-	MatchState.register_goal(team, ball.last_player)
+	# El súper tiro vale doble (si entra en el arco rival, claro).
+	var value: int = Balance.super_shot.goal_value if ball.super_shot and ball.super_team == team else 1
+	MatchState.register_goal(team, ball.last_player, value)
 
 
 func _on_celebration_finished(kickoff_team: int) -> void:
