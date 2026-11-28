@@ -123,8 +123,8 @@ Las ideas de la sección 16 del GDD, **de a una y probando cada una** antes de s
 - [x] ~~Súper tiro con minijuego de timing~~ → reemplazado por **jugadas épicas en cámara lenta** (chilena o bombazo al arco o al palo) (y el del arquero para tapar). Puede valer 2 goles.
 - [x] Pegar a cualquiera; el equipo que recibe un golpe gana un objeto de TalinortIA. Primeros 3 objetos: esporas, chatarra y lata.
 - [x] Modo práctica (contra el arquero, un rival quieto o uno que presiona).
-- [ ] Amague para esquivar barridas.
-- [ ] Paredes que aturden al rival empujado contra ellas.
+- [x] Amague para esquivar barridas.
+- [x] Paredes que aturden al rival empujado contra ellas.
 - [ ] Todo exagerado: cámara lenta en el gol, gritos y textos del relator.
 
 **Pregunta para pasar de fase:** **¿es un vicio? ¿Piden "una más" sin que nadie lo proponga?**

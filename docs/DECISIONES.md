@@ -466,3 +466,15 @@ Cómo se anota:
 - **El reloj se frena mientras se espera el saque del medio** y vuelve a correr cuando alguien toca la pelota. Antes seguía corriendo: con pocos segundos, el partido terminaba mientras el que sacaba esperaba.
 - **Como mucho 5 s frenado** (`kickoff_clock_hold_max` en `match.tres`). Después corre igual, así el que va perdiendo no puede hacer tiempo sin sacar.
 - **Reloj frenado = celestito.** Mientras está frenado (saque o festejo), el reloj se ve celeste en vez de blanco.
+
+## 2026-11-28 — Fase 4½, ideas 4 y 5: amague y paredes que aturden (Claude Code)
+
+### Asumido (números con F1: "Amague", "Contra la pared" y "Amague y pared")
+
+- **Botón de amague:** stick derecho de golpe para un lado (joystick) o U (teclado). Estaba libre: la cámara es fija.
+- **Qué hace:** un enganche de 1,8 m en 0,18 s hacia donde movés el stick derecho. En teclado va para donde te movés con WASD; si estás quieto, de costado, una vez para cada lado. La pelota va pegada al pie y la seguís teniendo.
+- **Esquivar:** durante 0,3 s desde que amagás, las barridas, los empujones y la lata te pasan de largo. Si la barrida pasa cerca, sale "¡AMAGUE!" con un hitstop chiquito, y el que barrió queda clavado como si hubiera errado. Hay que hacerlo justo: si amagás antes, te voltean igual. Se puede repetir cada 0,9 s.
+- **La IA amaga** el 45 % de las barridas que le vienen de frente a menos de 2,2 m, para el lado que la saca de la línea.
+- **Paredes que aturden:** si un empujón te estrella contra la pared a más de 1,5 m/s, quedás 1,1 s en el piso "aturdido" y perdés la pelota. Te tienen que empujar estando a medio metro, más o menos, de la pared. Si vas perdiendo o empatado, ganás un objeto, como cuando te voltean.
+- **La barrida ahora empuja** al que voltea (8 m/s para donde venía la barrida), así barrer a alguien contra la pared también lo aturde.
+- **Medición:** en 3 minutos solo de IA hubo 21 amagues, 5 aturdidos contra la pared y 59 volteados (barridas y objetos).
