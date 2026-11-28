@@ -14,6 +14,8 @@ var _epic_kicker: Node = null
 var _epic_start_usec: int = 0
 var _epic_end_usec: int = 0
 var _epic_ready_usec: int = 0
+## Adonde va el tiro (en la línea de gol), para que la cámara mire la jugada entera.
+var _epic_goal_point: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -58,6 +60,8 @@ func _process(_delta: float) -> void:
 		_hitstop_until_usec = 0
 	if _epic_active and _epic_should_end(now):
 		_end_epic()
+	elif _epic_active:
+		_update_epic_camera()
 	_apply_time_scale()
 
 
@@ -87,8 +91,10 @@ func _maybe_start_epic(kind: StringName, power: float) -> void:
 	_epic_kicker = ball.last_kicker
 	_epic_start_usec = Time.get_ticks_usec()
 	_epic_end_usec = 0
+	_epic_goal_point = Vector3(goal_x, 0.0, c.point.y)
 	if camera_rig != null:
-		camera_rig.focus_target = ball
+		camera_rig.focus_active = true
+		_update_epic_camera()
 	Events.epic_moment_started.emit()
 	_apply_time_scale()
 
@@ -116,8 +122,17 @@ func _end_epic() -> void:
 	_epic_kicker = null
 	_epic_ready_usec = Time.get_ticks_usec() + int(Balance.feel.epic_cooldown * 1_000_000.0)
 	if camera_rig != null:
-		camera_rig.focus_target = null
+		camera_rig.focus_active = false
 	Events.epic_moment_ended.emit()
+
+
+## La cámara mira entre la pelota y adonde va: se ve el tiro y el arco a la vez,
+## y a medida que la pelota llega, el punto se va hacia el arco.
+func _update_epic_camera() -> void:
+	if camera_rig == null or ball == null:
+		return
+	var b: Vector3 = ball.get_center()
+	camera_rig.focus_point = Vector3(b.x, 0.0, b.z).lerp(_epic_goal_point, Balance.feel.epic_camera_lead)
 
 
 func _on_ball_kicked(kind: StringName, power: float, kick_position: Vector3) -> void:

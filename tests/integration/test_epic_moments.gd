@@ -101,3 +101,15 @@ func test_cooldown_between_epics() -> void:
 	_kick(Vector2(15.0, -2.6), 31.0, 1.0)
 	await wait_frames(4)
 	assert_false(fx.is_epic(), "hay un rato entre una y otra")
+
+
+func test_camera_follows_the_ball_toward_goal() -> void:
+	var cam: CameraRig = scene.get_node("Camera")
+	_kick(Vector2(15.0, 2.6), 31.0, 1.0)
+	await wait_frames(4)
+	assert_true(cam.focus_active, "la cámara sigue la jugada")
+	var first: Vector3 = cam.focus_point
+	assert_gt(first.x, 8.0, "mira entre la pelota y el arco, no al medio de la cancha")
+	await wait_frames(25)
+	if fx.is_epic():
+		assert_gt(cam.focus_point.x, first.x, "y se va corriendo hacia el arco con la pelota")

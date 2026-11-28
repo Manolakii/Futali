@@ -28,8 +28,10 @@ extends Resource
 @export_range(0.0, 30.0, 0.5) var epic_cooldown: float
 ## La cámara se acerca: distancia × esto (1 = no se acerca).
 @export_range(0.3, 1.0, 0.05) var epic_camera_zoom: float
-## Cuánto se corre la cámara hacia la pelota (0 = nada, 1 = la centra).
+## Cuánto se corre la cámara hacia la jugada (0 = nada, 1 = la centra).
 @export_range(0.0, 1.0, 0.05) var epic_camera_follow: float
+## Dónde mira: entre la pelota (0) y adonde va en el arco (1).
+@export_range(0.0, 1.0, 0.05) var epic_camera_lead: float
 @export_group("Sacudida de cámara")
 @export_range(0.0, 1.0, 0.01) var shake_aerial: float
 @export_range(0.0, 1.0, 0.01) var shake_one_timer: float
