@@ -164,3 +164,26 @@ Cómo se anota:
 - **A los arqueros no se los puede mover:** los jugadores chocan contra ellos.
 - **Todavía no está** "los arqueros no meten goles" (ARQUERO_IA.md). Con 30 m de cancha casi no pasa; si pasa jugando, se agrega.
 - **Cartelitos de atajada** ("¡Atajada!", "¡Ojo el rebote!") para que se entienda qué hizo.
+
+## 2026-11-28 — Ajustes después de probar la Fase 3
+
+### Decidido
+
+- **El arquero tiene que tapar más:** reacción rápida, pero vulnerable.
+- **El saque del medio es solo para atrás.** No se puede patear al arco de una.
+
+### Asumido
+
+- **El saque:** el que saca no puede conducir, la tiene que patear. Si apunta para adelante, la pelota sale espejada para atrás; al costado sí puede. Mientras dura el segundo de espera, el rival tampoco puede tocarla. El saque termina con la primera patada.
+- **Arquero más rápido:** reacción 0,12 s (antes 0,19), alcance 1,2 m (antes 1,15) y 5,5 m/s de costado (antes 5,2).
+- **En qué es vulnerable:**
+  - **Tiros altos a los ángulos:** con la pelota a más de 0,7 m de alto, llega solo al 40 % de costado. El colocado al ángulo es el tiro para ganarle.
+  - **Globos:** +0,35 s de reacción (cuenta como globo si va a pasar a más de 0,9 m).
+  - **Cruzados:** +0,12 s.
+  - **Rebotes:** después de tirarse queda 0,85 s en el piso (antes 0,65), así que los rebotes de los cañonazos son goles cantados si llegás.
+- **Arreglos del arquero:**
+  - No se para afuera de los palos (como mucho, 0,2 m más allá).
+  - Con la pelota cerca de la línea de fondo, se pega a la línea para tapar el primer palo.
+  - Ataja aunque la pelota le pase por al costado o por atrás de su línea.
+- **Medición:** `tests/sim/sim_keeper.gd` patea 400 tiros variados (de 3 a 16 m, ángulos de hasta 75°, conduciendo antes de patear). Antes atajaba el 73 %, ahora el 81 %: rasantes 85 %, cargados 79 %, colocados 72 %. Ojo, es contra un tiro solo y sin rebotes: jugando, el porcentaje real va a ser más bajo. La meta del documento del arquero (55 a 65 %) se revisa en la Fase 5, con el contador de atajadas.
+- **Arreglo de un error:** una pelota pateada para atrás rebotaba en el cuerpo del que la pateaba y salía para adelante. Ahora, justo después de patear, la pelota atraviesa el propio cuerpo.
