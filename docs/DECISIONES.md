@@ -97,3 +97,9 @@ Cómo se anota:
 - **Números del colocado:** 17 m/s hacia adelante y 6,5 m/s hacia arriba. Sube hasta unos 1,4 m, así que entra por debajo del travesaño. Tiene 1,5 veces más ayuda al apuntar y no se carga.
 - **"Pelota cerca" para cargar:** a menos de 1,4 m (el radio de conducción) y a menos de 1 m de altura.
 - **Tiro cargado con más golpe:** hitstop de hasta 85 ms (proporcional a la carga, desde el 50 %), más sacudida, chispas doradas al salir, un destello de la pelota y una estela más ancha cuanto más rápido va. Los tiros sin cargar tienen una sacudida chiquita.
+
+## 2026-11-28 — Cierre de la Fase 1
+
+### Decidido
+
+- **"¿Es divertido patear?": sí.** Lo contestó el grupo después de probar el tiro cargado, el colocado y la carga solo con pelota. La Fase 1 está cerrada.
