@@ -367,3 +367,28 @@ Cómo se anota:
 
   En un partido de 3 minutos solo de IA ataja el 70 %, con goles de todo tipo.
 - **IA en los centros:** si el compañero está a menos de 8 m del fondo y abierto por un costado, va al primer palo (a 2,4 m de la línea), al segundo palo (a 2,8 m) o al punto penal (a 6 m), al que tenga menos marca. Para cambiar de idea, el otro lugar tiene que estar al menos 1,2 m más libre. Va en sprint.
+
+## 2026-11-28 — Fase 4½, idea 2: súper tiro con minijuego (Claude Code)
+
+### Asumido (números con F1, sección "Súper tiro")
+
+- **Cómo se hace:**
+  - Con la pelota al pie, a menos de 13 m del arco rival, mantené X. Al llegar a carga completa (0,7 s) arranca el minijuego, en vez de "pasarte de carga".
+  - Un cursor va y viene por una barra (ida y vuelta en 0,8 s). La zona dorada aparece en un lugar al azar, entre el 45 % y el 90 % de la barra.
+- **Cómo lo soltás:**
+  - **En lo dorado** (±0,07): súper tiro a 34 m/s, que **vale 2 goles** si entra en el arco rival.
+  - **Cerca** (±0,18): tiro cargado normal.
+  - **Lejos**, o si pasan 2,5 s sin soltar: sale alto y torcido.
+- **El riesgo:** mientras hacés el minijuego quedás plantado (podés girar para apuntar). Si te voltean, perdés el tiro.
+- **Cada equipo tiene un súper cada 20 s.** Debajo del marcador se ve si está listo o cuánto falta.
+- **Minijuego del arquero:**
+  - Al salir un súper tiro, el juego va en cámara lenta (al 30 % durante 0,8 s).
+  - Los humanos del equipo que defiende ven una barra ("¡TAPALA!") y tienen **un solo intento**: A (o Espacio / J) con el cursor en lo verde (±0,12).
+  - Si aciertan, el arquero se estira y lo tapa, con un rebote a 12 m/s. Si no, le rompe las manos.
+  - Si en ese equipo no hay humanos, el arquero lo tapa el 35 % de las veces.
+- **La IA** lo intenta si tiene el súper listo, está en la zona y no tiene un rival a menos de 3 m. Lo clava en lo dorado el 45 % de las veces.
+- **Se nota:**
+  - Hitstop, sacudida fuerte y chispas del color del equipo.
+  - La pelota brilla con el color del equipo, con una estela ancha.
+  - Carteles "¡¡SÚPER TIRO!!", "¡¡GOL DOBLE!!", "¡LA TAPÓ!" o "¡Le rompió las manos!".
+- **Arquero:** con la pelota alta llega al 80 % de costado (antes 55 %), porque en los partidos de IA el colocado al ángulo volvía a hacer casi todos los goles. Ahora, en partidos de 3 minutos solo de IA, los goles son variados y el arquero ataja alrededor del 70 %.

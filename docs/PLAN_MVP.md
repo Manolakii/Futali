@@ -120,7 +120,7 @@ Las ideas de la sección 16 del GDD, **de a una y probando cada una** antes de s
 - [x] Pase de primera: tocar de primera potencia el tiro y le complica la reacción al arquero.
 - [x] Juego aéreo (idea 1½): pase por arriba con R1 + A, y cabezazo, volea y chilena con X por contexto. Pase un poco teledirigido al compañero.
 - [x] Jugador de campo IA para rellenar lugares vacíos (adelantado).
-- [ ] Súper tiro con minijuego de timing (y el del arquero para tapar). Puede valer 2 goles.
+- [x] Súper tiro con minijuego de timing (y el del arquero para tapar). Puede valer 2 goles.
 - [ ] Pegar a cualquiera; el equipo que recibe un golpe gana un objeto de TalinortIA. Primeros 3 objetos.
 - [ ] Amague para esquivar barridas.
 - [ ] Paredes que aturden al rival empujado contra ellas.
