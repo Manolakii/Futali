@@ -31,6 +31,17 @@ var brain: AiBrain = null
 ## El objeto que tiene (&"" = ninguno). Ver ItemLogic.
 var item: StringName = &""
 var _dizzy_left: float = 0.0
+## Amague: cuánto queda del enganche, de la ventana para esquivar y para volver a amagar.
+var _dodge_left: float = 0.0
+var _dodge_window_left: float = 0.0
+var _dodge_cooldown_left: float = 0.0
+var _dodge_dir: Vector2 = Vector2.ZERO
+## En teclado sin moverse, amaga una vez para cada lado.
+var _dodge_side: float = 1.0
+## Aturdido contra la pared (es estar en el piso, con cartelito).
+var _stunned_left: float = 0.0
+## Esta barrida ya fue amagada (para avisar una sola vez).
+var _was_dodged: bool = false
 
 
 func is_ai() -> bool:
@@ -127,7 +138,29 @@ func is_sliding() -> bool:
 
 
 func is_invulnerable() -> bool:
-	return _invulnerable_left > 0.0 or state == State.DOWN
+	return _invulnerable_left > 0.0 or state == State.DOWN or is_dodging()
+
+
+## En la ventana del amague: las barridas, empujones y latas le pasan de largo.
+func is_dodging() -> bool:
+	return _dodge_window_left > 0.0
+
+
+## Haciendo el enganche (se mueve rápido de costado, con la pelota pegada).
+func is_dodge_moving() -> bool:
+	return _dodge_left > 0.0
+
+
+func is_stunned() -> bool:
+	return _stunned_left > 0.0 and state == State.DOWN
+
+
+func was_dodged() -> bool:
+	return _was_dodged
+
+
+func mark_dodged() -> void:
+	_was_dodged = true
 
 
 ## Puede llevar la pelota (no está barriendo, clavado ni en el piso, y no acaba de patear).
@@ -170,6 +203,13 @@ func set_down_time(seconds: float) -> void:
 		_state_left = seconds
 
 
+## Quedó aturdido contra la pared: en el piso un rato más largo.
+func wall_stun() -> void:
+	knock_down()
+	_state_left = Balance.player_base.wall_stun_time
+	_stunned_left = _state_left
+
+
 func stagger() -> void:
 	var s: PlayerBaseStats = Balance.player_base
 	if _stagger_left <= 0.0:
@@ -208,6 +248,9 @@ func reset_to(spot: Vector2) -> void:
 	_charging = false
 	_charge_time = 0.0
 	_buffered_action = &""
+	_dodge_left = 0.0
+	_dodge_window_left = 0.0
+	_stunned_left = 0.0
 
 
 func start_push_cooldown() -> void:
@@ -244,6 +287,10 @@ func _tick_timers(delta: float) -> void:
 	_buffer_left -= delta
 	_aerial_buffer_left -= delta
 	_dizzy_left -= delta
+	_dodge_left -= delta
+	_dodge_window_left -= delta
+	_dodge_cooldown_left -= delta
+	_stunned_left -= delta
 
 
 func _update_movement(delta: float, s: PlayerBaseStats) -> void:
@@ -256,6 +303,10 @@ func _update_movement(delta: float, s: PlayerBaseStats) -> void:
 	_time_since_sprint = 0.0 if sprinting else _time_since_sprint + delta
 	stamina = MovementLogic.step_stamina(stamina, sprinting, _time_since_sprint, s, delta)
 
+	if _dodge_left > 0.0:
+		# El enganche: sale disparado para el costado, sin girar.
+		velocity = _dodge_dir * (s.dodge_distance / maxf(0.01, s.dodge_duration))
+		return
 	var top_speed: float = s.sprint_speed if sprinting else s.run_speed
 	if is_staggered():
 		top_speed *= s.stagger_speed_mult
@@ -289,17 +340,26 @@ func _apply_push_and_walls(delta: float, s: PlayerBaseStats) -> void:
 	_push_velocity *= exp(-s.push_decay * delta)
 	var total: Vector2 = velocity + _push_velocity
 	var c := ArenaGeometry.resolve_circle(ground_position() + total * delta, s.body_radius, INF, Balance.field)
+	var into_wall: float = 0.0
 	for n: Vector2 in c.normals:
 		var vn: float = velocity.dot(n)
 		if vn < 0.0:
 			velocity -= n * vn
 		var pn: float = _push_velocity.dot(n)
 		if pn < 0.0:
+			into_wall = maxf(into_wall, -pn)
 			_push_velocity -= n * pn
+	if DuelLogic.wall_stuns(into_wall, s.wall_stun_min_speed) and not is_stunned():
+		# Lo estrellaron contra la pared: queda aturdido (FieldPlay le saca la pelota).
+		wall_stun()
+		Events.player_wall_stunned.emit(self, global_position + Vector3.UP * 0.5)
 	position = Vector3(c.position.x, 0.0, c.position.y)
 
 
 func _update_actions(delta: float, s: PlayerBaseStats) -> void:
+	input.dodge_threshold = s.dodge_stick_threshold
+	if input.is_pressed(PlayerInput.DODGE) and _dodge_cooldown_left <= 0.0:
+		_start_dodge(s)
 	if input.is_pressed(PlayerInput.PASS):
 		# A: con la pelota cerca es pase; sin pelota, empujón.
 		if _ball_close(s):
@@ -329,9 +389,26 @@ func _update_actions(delta: float, s: PlayerBaseStats) -> void:
 		_buffered_action = &""
 
 
+## Amague: un enganche corto para el lado del stick derecho (o de WASD). Si
+## una barrida te llega justo en ese momento, pasa de largo.
+func _start_dodge(s: PlayerBaseStats) -> void:
+	var dir: Vector2 = input.dodge_dir
+	if dir == Vector2.ZERO:
+		if input.move.length() > 0.1:
+			dir = input.move.normalized()
+		else:
+			dir = facing.orthogonal() * _dodge_side
+			_dodge_side = -_dodge_side
+	_dodge_dir = dir.normalized()
+	_dodge_left = s.dodge_duration
+	_dodge_window_left = s.dodge_window
+	_dodge_cooldown_left = s.dodge_cooldown
+
+
 func _start_slide() -> void:
 	state = State.SLIDING
 	_tackle_hit = false
+	_was_dodged = false
 	_state_left = Balance.player_base.tackle_duration
 	slide_direction = input.move.normalized() if input.move.length() > 0.1 else facing
 	facing = slide_direction
@@ -634,6 +711,13 @@ func _update_visuals(s: PlayerBaseStats) -> void:
 	if is_staggered():
 		lean = deg_to_rad(18.0) * sin(Time.get_ticks_msec() * 0.06)
 	var lean_dir: Vector2 = slide_direction if state != State.NORMAL else facing
+	if is_dodge_moving():
+		# El enganche: se tira para el costado.
+		lean = deg_to_rad(28.0)
+		lean_dir = _dodge_dir
+	elif is_stunned():
+		# Aturdido: tirado y dando vueltitas.
+		lean_dir = Vector2.RIGHT.rotated(Time.get_ticks_msec() * 0.012)
 
 	# En el aire: salta (arco) y se inclina; la chilena, para atrás.
 	_visual_root.position.y = 0.0
@@ -660,6 +744,8 @@ func _update_visuals(s: PlayerBaseStats) -> void:
 	if is_overcharged():
 		var blink: bool = int(Time.get_ticks_msec() / 70) % 2 == 0
 		_body_material.albedo_color = Color.WHITE if blink else base_color
+	elif is_dodging():
+		_body_material.albedo_color = base_color.lerp(Color(0.7, 1.0, 1.0), 0.45)
 	elif _invulnerable_left > 0.0:
 		_body_material.albedo_color = base_color.lerp(Color.WHITE, 0.5 if int(Time.get_ticks_msec() / 60) % 2 == 0 else 0.0)
 	else:

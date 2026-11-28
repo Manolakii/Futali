@@ -51,3 +51,8 @@ extends Resource
 @export_range(0.0, 20.0, 0.5) var sprint_distance: float
 ## En el saque, espera esto antes de pasarla.
 @export_range(0.0, 2.0, 0.05) var kickoff_delay: float
+@export_group("Amague")
+## Probabilidad de amagar cuando le viene una barrida.
+@export_range(0.0, 1.0, 0.05) var dodge_chance: float
+## Amaga cuando la barrida está a menos de esto.
+@export_range(0.5, 5.0, 0.1) var dodge_trigger_distance: float

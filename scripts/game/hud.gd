@@ -58,6 +58,8 @@ func _ready() -> void:
 	Events.aerial_strike.connect(_on_aerial_strike)
 	Events.item_awarded.connect(_on_item_awarded)
 	Events.item_used.connect(_on_item_used)
+	Events.tackle_dodged.connect(_on_tackle_dodged)
+	Events.player_wall_stunned.connect(_on_player_wall_stunned)
 
 
 func _process(delta: float) -> void:
@@ -92,6 +94,8 @@ func _process(delta: float) -> void:
 		label.text = base + ("  [%s · LT/Q]" % ItemLogic.display_name(p.item) if p.item != &"" else "")
 		if p.is_dizzy():
 			label.text += "  ~mareado~"
+		if p.is_stunned():
+			label.text += "  *aturdido*"
 		label.position = screen + Vector2(-label.size.x * 0.5, -48.0)
 		stamina_bar.position = screen + Vector2(-40.0, -10.0)
 		stamina_bar.value = p.stamina_ratio() * 100.0
@@ -183,6 +187,16 @@ func _on_item_used(p: Node, item: StringName) -> void:
 		ItemLogic.CAN: "¡Latazo!",
 	}
 	_popup(lines.get(item, "¡Zas!"), (p as Player).global_position + Vector3.UP * 2.0, 26, Color(1.0, 0.8, 0.5), -70.0)
+
+
+func _on_tackle_dodged(_dodger: Node, pos: Vector3) -> void:
+	var lines: PackedStringArray = ["¡AMAGUE!", "¡OLÉ!", "¡Se comió el amague!", "¡Pasó de largo!"]
+	_popup(lines[randi() % lines.size()], pos + Vector3.UP * 1.2, 34, Color(0.6, 1.0, 1.0), -80.0)
+
+
+func _on_player_wall_stunned(_p: Node, pos: Vector3) -> void:
+	var lines: PackedStringArray = ["¡CONTRA LA PARED!", "¡A la pared!", "¡Se comió el muro!", "¡Pegó en la publicidad!"]
+	_popup(lines[randi() % lines.size()], pos + Vector3.UP * 1.2, 34, Color(1.0, 0.55, 0.4), -80.0)
 
 
 func _on_aerial_strike(kind: StringName, pos: Vector3) -> void:
@@ -347,7 +361,8 @@ func _build() -> void:
 	help.add_theme_color_override("font_outline_color", Color.BLACK)
 	help.add_theme_constant_override("outline_size", 6)
 	help.text = "\n".join([
-		"Moverse: WASD / stick izq.   Sprint: Shift / RT   ·   Sin pelota: barrida L / B, empujón J / A",
+		"Moverse: WASD / stick izq.   Sprint: Shift / RT   ·   Sin pelota: barrida L / B, empujón J / A (contra la pared, aturde)",
+		"Amague (esquiva barridas si lo hacés justo): U / stick derecho de golpe para un lado",
 		"Pase: J / A   ·   Pase aéreo: L / B   ·   Tiro: Espacio / X (mantené para cargar)   ·   Colocado: I + Espacio / R1 + X   ·   Globo: K / Y",
 		"Pelota en el aire + Espacio / X: cabezazo, volea o chilena (de espaldas al arco)",
 		"Objeto (lo ganás si te voltean yendo abajo): LT / Q   ·   Start / Esc: pausa   ·   F1 / Back: panel de números   ·   R: pelota al medio   ·   F2: lugares vacíos (IA / quietas / nada)",

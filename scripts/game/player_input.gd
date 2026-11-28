@@ -13,6 +13,8 @@ const ABILITY := &"ability"
 const PLACE_MOD := &"place_mod"
 ## Usar el objeto (LT en joystick: es un gatillo, no un botón).
 const ITEM := &"item"
+## Amague: stick derecho de golpe para un lado (en joystick), U en teclado.
+const DODGE := &"dodge"
 
 const KEYBOARD_BUTTONS: Dictionary[StringName, Key] = {
 	PASS: KEY_J,
@@ -22,6 +24,7 @@ const KEYBOARD_BUTTONS: Dictionary[StringName, Key] = {
 	ABILITY: KEY_E,
 	PLACE_MOD: KEY_I,
 	ITEM: KEY_Q,
+	DODGE: KEY_U,
 }
 const JOY_BUTTONS: Dictionary[StringName, JoyButton] = {
 	PASS: JOY_BUTTON_A,
@@ -40,6 +43,10 @@ var move: Vector2 = Vector2.ZERO
 var sprint: bool = false
 ## true si lo último que se usó fue el teclado (la ayuda al apuntar es más fuerte).
 var last_used_keyboard: bool = false
+## Para dónde amagar (el stick derecho, o lo que elige la IA). ZERO = el jugador decide.
+var dodge_dir: Vector2 = Vector2.ZERO
+## Cuánto hay que mover el stick derecho para amagar.
+var dodge_threshold: float = 0.7
 
 ## Si es true, no lee dispositivos: el stick y los botones los pone la IA.
 var virtual: bool = false
@@ -81,6 +88,12 @@ func poll(deadzone: float) -> void:
 	else:
 		move = Vector2.ZERO
 
+	dodge_dir = Vector2.ZERO
+	if joy_device >= 0:
+		var rs := Vector2(Input.get_joy_axis(joy_device, JOY_AXIS_RIGHT_X), Input.get_joy_axis(joy_device, JOY_AXIS_RIGHT_Y))
+		if rs.length() > dodge_threshold:
+			dodge_dir = rs.normalized()
+
 	sprint = (use_keyboard and Input.is_physical_key_pressed(KEY_SHIFT)) \
 		or (joy_device >= 0 and Input.get_joy_axis(joy_device, JOY_AXIS_TRIGGER_RIGHT) > 0.5)
 
@@ -90,6 +103,8 @@ func poll(deadzone: float) -> void:
 		if joy_device >= 0:
 			if action == ITEM:
 				joy = Input.get_joy_axis(joy_device, JOY_AXIS_TRIGGER_LEFT) > 0.5
+			elif action == DODGE:
+				joy = dodge_dir != Vector2.ZERO
 			else:
 				joy = Input.is_joy_button_pressed(joy_device, JOY_BUTTONS[action])
 		if kb:

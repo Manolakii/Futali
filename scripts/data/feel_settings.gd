@@ -58,3 +58,8 @@ extends Resource
 @export_range(20.0, 89.0, 0.5) var camera_pitch_deg: float
 @export_range(10.0, 90.0, 0.5) var camera_fov: float
 @export_range(-5.0, 10.0, 0.1) var camera_margin: float
+@export_group("Amague y pared")
+@export_range(0.0, 0.3, 0.005) var hitstop_dodge: float
+@export_range(0.0, 1.0, 0.01) var shake_dodge: float
+@export_range(0.0, 0.3, 0.005) var hitstop_wall_stun: float
+@export_range(0.0, 1.0, 0.01) var shake_wall_stun: float

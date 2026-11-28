@@ -40,3 +40,7 @@ wall_fx_min_impact = 4.0
 camera_pitch_deg = 55.0
 camera_fov = 40.0
 camera_margin = 1.0
+hitstop_dodge = 0.05
+shake_dodge = 0.1
+hitstop_wall_stun = 0.08
+shake_wall_stun = 0.35

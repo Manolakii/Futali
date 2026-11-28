@@ -104,7 +104,7 @@ func _move_can(e: Dictionary, delta: float, it: ItemSettings) -> void:
 		e["left"] = 0.0
 		return
 	for p: Player in _rivals_of(e["team"]):
-		if not p.is_down() and p.ground_position().distance_to(pos) <= it.can_radius + Balance.player_base.body_radius:
+		if not p.is_down() and not p.is_dodging() and p.ground_position().distance_to(pos) <= it.can_radius + Balance.player_base.body_radius:
 			_trip(p)
 			e["left"] = 0.0
 			return

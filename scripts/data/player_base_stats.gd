@@ -146,3 +146,20 @@ extends Resource
 ## Si la pelota viene más rápido que esto, rebota en vez de quedar.
 @export_range(0.0, 40.0, 0.5) var dribble_max_ball_speed: float
 @export_range(0.0, 2.0, 0.05) var dribble_max_height: float
+@export_group("Amague")
+## El enganche: cuánto se corre y en cuánto tiempo.
+@export_range(0.3, 4.0, 0.05) var dodge_distance: float
+@export_range(0.05, 0.6, 0.01) var dodge_duration: float
+## Si una barrida te llega dentro de este tiempo desde que amagaste, pasa de largo.
+@export_range(0.05, 1.0, 0.01) var dodge_window: float
+@export_range(0.0, 3.0, 0.05) var dodge_cooldown: float
+## Cuánto hay que mover el stick derecho para que cuente como amague (0 a 1).
+@export_range(0.2, 1.0, 0.05) var dodge_stick_threshold: float
+## Para el cartel "¡AMAGUE!": la barrida tiene que pasar a menos de esto (además del alcance normal).
+@export_range(0.0, 3.0, 0.05) var dodge_detect_margin: float
+@export_group("Contra la pared")
+## La barrida empuja al que voltea, en la dirección en que venía.
+@export_range(0.0, 20.0, 0.5) var tackle_knockback: float
+## Si un empujón te estrella contra la pared a más de esto (m/s), quedás aturdido.
+@export_range(0.0, 15.0, 0.25) var wall_stun_min_speed: float
+@export_range(0.1, 4.0, 0.05) var wall_stun_time: float

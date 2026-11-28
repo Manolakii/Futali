@@ -49,6 +49,13 @@ func _match(label: String, tweak: Callable) -> void:
 	var saves := [0]
 	var on_save := func(_o: int, _pos: Vector3) -> void: saves[0] += 1
 	Events.keeper_saved.connect(on_save)
+	var duels := {"amagues": 0, "pared": 0, "volteados": 0}
+	var on_dodge := func(_p: Node, _pos: Vector3) -> void: duels["amagues"] += 1
+	var on_wall := func(_p: Node, _pos: Vector3) -> void: duels["pared"] += 1
+	var on_tackled := func(_pos: Vector3) -> void: duels["volteados"] += 1
+	Events.tackle_dodged.connect(on_dodge)
+	Events.player_wall_stunned.connect(on_wall)
+	Events.player_tackled.connect(on_tackled)
 	MatchState.rules.time_left = 999.0
 	for i in 180:
 		await wait_seconds(1.0)
@@ -59,6 +66,10 @@ func _match(label: String, tweak: Callable) -> void:
 	for g: String in goal_log:
 		gut.p("    gol: " + g)
 	gut.p("    objetos: ganados %d, usados %s" % [item_log["ganados"], str(item_log["usados"])])
+	gut.p("    choques: %s" % str(duels))
+	Events.tackle_dodged.disconnect(on_dodge)
+	Events.player_wall_stunned.disconnect(on_wall)
+	Events.player_tackled.disconnect(on_tackled)
 	Events.item_awarded.disconnect(on_award)
 	Events.item_used.disconnect(on_use)
 	Events.ball_kicked.disconnect(on_count)

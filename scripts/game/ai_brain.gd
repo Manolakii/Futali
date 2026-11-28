@@ -18,6 +18,8 @@ var _has_ball_time: float = 0.0
 var _kickoff_wait: float = 0.0
 ## Para los centros: a qué lugar del área está yendo (-1 = ninguno).
 var _box_run: int = -1
+## Barridas que ya vio venir (para decidir una sola vez si amaga).
+var _seen_tackles: Dictionary[int, bool] = {}
 
 
 func _init(p: Player) -> void:
@@ -36,6 +38,9 @@ func update(delta: float) -> void:
 			_hold.erase(action)
 	_has_ball_time = _has_ball_time + delta if _has_ball() else 0.0
 
+	# El amague se decide al toque (no espera a "pensar"): es de reflejos.
+	_maybe_dodge(inp)
+
 	_think_left -= delta
 	if _think_left <= 0.0:
 		_think_left = Balance.ai.think_interval
@@ -45,6 +50,32 @@ func update(delta: float) -> void:
 	inp.sprint = _sprint
 	for action: StringName in PlayerInput.KEYBOARD_BUTTONS:
 		inp.set_virtual(action, _hold.has(action))
+
+
+## Si le viene una barrida, a veces la amaga (de costado, para salir de la línea).
+func _maybe_dodge(inp: PlayerInput) -> void:
+	var fp: FieldPlay = player.field_play
+	if fp == null or player.state != Player.State.NORMAL:
+		return
+	var s: AiSettings = Balance.ai
+	var me: Vector2 = player.ground_position()
+	for r: Player in fp.players:
+		if r.team == player.team or not r.is_sliding() or r.tackle_has_hit():
+			continue
+		var id: int = r.get_instance_id()
+		var foot: Vector2 = r.ground_position() + r.slide_direction * Balance.player_base.body_radius
+		if _seen_tackles.has(id) or not DuelLogic.tackle_threatens(me, foot, r.slide_direction, s.dodge_trigger_distance, 35.0):
+			continue
+		_seen_tackles[id] = true
+		if _rng.randf() < s.dodge_chance:
+			inp.dodge_dir = DuelLogic.dodge_direction(me, foot, r.slide_direction)
+			_hold[PlayerInput.DODGE] = 0.02
+		return
+	# Se olvida de las barridas que ya terminaron.
+	for id: int in _seen_tackles.keys():
+		var o: Object = instance_from_id(id)
+		if o == null or not (o as Player).is_sliding():
+			_seen_tackles.erase(id)
 
 
 ## La IA usa el objeto cuando sirve: la lata si tiene a un rival en la mira, la

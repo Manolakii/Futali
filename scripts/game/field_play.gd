@@ -44,6 +44,7 @@ func _ready() -> void:
 	process_physics_priority = -5
 	Events.ball_kicked.connect(_on_ball_kicked)
 	Events.ball_reset.connect(_on_ball_reset)
+	Events.player_wall_stunned.connect(_on_player_wall_stunned)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	spawn_keepers()
 	spawn_players()
@@ -350,13 +351,23 @@ func _resolve_tackles(s: PlayerBaseStats) -> void:
 		var foot: Vector2 = p.ground_position() + p.slide_direction * s.body_radius
 		var ball_dist: float = foot.distance_to(ball.state.position)
 		var ball_hit: bool = not ball.is_held() and ball.state.height <= s.kick_max_height and ball_dist <= s.tackle_foot_radius + b.radius
+		if controller != null and controller.is_dodging() and controller.team != p.team:
+			ball_hit = false # Amagó con la pelota: la barrida no la toca.
 		var victims: Array[Player] = []
 		var victim_hit: Array[bool] = []
 		var victim_dist: Array[float] = []
 		for other: Player in players:
-			if other == p or other.team == p.team or other.is_invulnerable() or other.is_sliding():
+			if other == p or other.team == p.team or other.is_sliding():
 				continue
 			var d: float = foot.distance_to(other.ground_position())
+			if other.is_dodging():
+				# ¡Amague! La barrida le pasa de largo (y se avisa una vez).
+				if d <= s.tackle_foot_radius + s.body_radius + s.dodge_detect_margin and not p.was_dodged():
+					p.mark_dodged()
+					Events.tackle_dodged.emit(other, other.global_position + Vector3.UP * 0.5)
+				continue
+			if other.is_invulnerable():
+				continue
 			victims.append(other)
 			victim_dist.append(d)
 			victim_hit.append(d <= s.tackle_foot_radius + s.body_radius)
@@ -374,6 +385,8 @@ func _resolve_tackles(s: PlayerBaseStats) -> void:
 			# Toca primero al jugador: lo voltea y la pelota queda suelta.
 			var victim: Player = victims[hit]
 			victim.knock_down()
+			# La barrida lo empuja: si lo estrella contra la pared, queda aturdido.
+			victim.apply_push(p.slide_direction * s.tackle_knockback)
 			if items != null:
 				items.award(victim) # Al que voltearon, si va perdiendo, le toca un objeto.
 			if controller == victim:
@@ -506,6 +519,11 @@ func _apply_dribble(p: Player, delta: float, s: PlayerBaseStats) -> void:
 	var bs := ball.state
 	var target: Vector2 = p.ground_position() + p.facing * (s.body_radius + b.radius + s.dribble_offset)
 	bs.spin = 0.0
+	if p.is_dodge_moving():
+		# En el enganche, la pelota va pegada al pie (si no, se queda atrás).
+		bs.position = target
+		bs.velocity = p.velocity
+		return
 	var desired: Vector2 = p.velocity + (target - bs.position) * s.dribble_gain
 	bs.velocity = bs.velocity.lerp(desired, 1.0 - exp(-s.dribble_blend * delta))
 
@@ -513,6 +531,17 @@ func _apply_dribble(p: Player, delta: float, s: PlayerBaseStats) -> void:
 func _on_ball_kicked(_kind: StringName, _power: float, _position: Vector3) -> void:
 	controller = null
 	kickoff_pending = false
+
+
+## Lo estrellaron contra la pared: pierde la pelota y, si va perdiendo, gana un objeto.
+func _on_player_wall_stunned(who: Node, _pos: Vector3) -> void:
+	var p := who as Player
+	if p == null or not players.has(p):
+		return
+	if controller == p:
+		controller = null
+	if items != null:
+		items.award(p)
 
 
 func _on_ball_reset() -> void:

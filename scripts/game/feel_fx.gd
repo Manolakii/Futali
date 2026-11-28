@@ -25,6 +25,8 @@ func _ready() -> void:
 	Events.player_tackled.connect(_on_player_tackled)
 	Events.one_touch_kick.connect(_on_one_touch_kick)
 	Events.aerial_strike.connect(_on_aerial_strike)
+	Events.tackle_dodged.connect(_on_tackle_dodged)
+	Events.player_wall_stunned.connect(_on_player_wall_stunned)
 
 
 func hitstop(duration: float) -> void:
@@ -176,6 +178,20 @@ func _on_aerial_strike(kind: StringName, pos: Vector3) -> void:
 	shake(feel.shake_aerial)
 	_burst(pos, Vector3.UP, feel.kick_particles, 9.0, Color(1.0, 1.0, 0.6))
 	_maybe_start_epic(kind, 1.0)
+
+
+func _on_tackle_dodged(_dodger: Node, pos: Vector3) -> void:
+	var feel: FeelSettings = Balance.feel
+	hitstop(feel.hitstop_dodge)
+	shake(feel.shake_dodge)
+	_burst(pos, Vector3.UP, feel.kick_particles / 2, 5.0, Color(0.6, 1.0, 1.0))
+
+
+func _on_player_wall_stunned(_p: Node, pos: Vector3) -> void:
+	var feel: FeelSettings = Balance.feel
+	hitstop(feel.hitstop_wall_stun)
+	shake(feel.shake_wall_stun)
+	_burst(pos, Vector3.UP, feel.kick_particles, 7.0, Color(1.0, 0.9, 0.3))
 
 
 func _on_goal_scored(_side: int) -> void:
