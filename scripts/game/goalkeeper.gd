@@ -157,8 +157,9 @@ func _detect_shot(common: GoalkeeperCommon) -> void:
 		return
 	var is_cross: bool = GoalkeeperLogic.is_cross_shot(ball.state.position, ground_position(), c.point, common.cross_angle_deg)
 	var is_lob: bool = c.height > common.lob_height
+	var extra: float = common.one_timer_reaction_extra if ball.one_timer else 0.0
 	state = State.REACTING
-	_state_left = GoalkeeperLogic.reaction_time(stats.reaction_base, stats.reaction_cross_extra, stats.reaction_lob_extra, is_cross, is_lob)
+	_state_left = GoalkeeperLogic.reaction_time(stats.reaction_base, stats.reaction_cross_extra, stats.reaction_lob_extra, is_cross, is_lob, extra)
 
 
 func _shot_still_coming(common: GoalkeeperCommon) -> bool:

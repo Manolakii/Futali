@@ -28,6 +28,8 @@ extends Resource
 @export_range(0.0, 10.0, 0.25) var near_line_depth: float
 ## Cuánto puede pasarse del palo al ubicarse.
 @export_range(-1.0, 2.0, 0.05) var post_overstep: float
+## Un tiro de primera le suma esto a la reacción.
+@export_range(0.0, 0.5, 0.01) var one_timer_reaction_extra: float
 @export_group("Después de atajar")
 @export_range(0.0, 1.0, 0.05) var parry_speed_mult: float
 @export_range(0.0, 20.0, 0.5) var rebound_speed_min: float

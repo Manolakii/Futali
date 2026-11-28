@@ -23,7 +23,7 @@ func _run_shots(count: int, label: String, tweak: Callable) -> void:
 	var results := {"gol": 0, "atajada": 0, "afuera": 0}
 	var by_kind := {}
 	for i in count:
-		var kind: String = ["rasante", "cargado", "colocado", "globo"][i % 4]
+		var kind: String = ["rasante", "cargado", "colocado", "globo", "de primera"][i % 5]
 		var dist: float = rng.randf_range(3.0, 16.0)
 		var ang: float = deg_to_rad(rng.randf_range(-75.0, 75.0))
 		var from := Vector2(15.0, 0.0) - Vector2.from_angle(ang) * dist
@@ -35,6 +35,7 @@ func _run_shots(count: int, label: String, tweak: Callable) -> void:
 			"cargado": speed = rng.randf_range(27.0, 32.0)
 			"colocado": speed = 17.0; lift = 6.5
 			"globo": speed = 12.0; lift = 9.0
+			"de primera": speed = 22.0 * 1.12
 		ball.reset_to_center()
 		keeper.reset_position()
 		# Conduce hacia el arco medio segundo antes de patear (el arquero se va acomodando).
@@ -55,6 +56,7 @@ func _run_shots(count: int, label: String, tweak: Callable) -> void:
 			ball.state.spin = curve.spin
 		else:
 			ball.kick(dir * speed, lift, null)
+		ball.one_timer = kind == "de primera"
 		var outcome := "afuera"
 		for f in 120:
 			await wait_physics_frames(1)
@@ -82,5 +84,5 @@ func _run_shots(count: int, label: String, tweak: Callable) -> void:
 
 func test_current() -> void:
 	Balance.reload_all()
-	await _run_shots(400, "ACTUAL", func() -> void: pass)
+	await _run_shots(500, "ACTUAL", func() -> void: pass)
 

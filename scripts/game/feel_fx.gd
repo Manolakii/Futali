@@ -12,6 +12,7 @@ func _ready() -> void:
 	Events.ball_hit_wall.connect(_on_ball_hit_wall)
 	Events.goal_scored.connect(_on_goal_scored)
 	Events.player_tackled.connect(_on_player_tackled)
+	Events.one_touch_kick.connect(_on_one_touch_kick)
 
 
 func hitstop(duration: float) -> void:
@@ -61,6 +62,13 @@ func _on_player_tackled(pos: Vector3) -> void:
 	hitstop(feel.hitstop_tackle)
 	shake(feel.shake_tackle)
 	_burst(pos, Vector3.UP, feel.kick_particles / 2, 6.0, Color(1.0, 1.0, 1.0))
+
+
+func _on_one_touch_kick(links: int, pos: Vector3) -> void:
+	var feel: FeelSettings = Balance.feel
+	hitstop(feel.hitstop_one_timer)
+	shake(feel.shake_one_timer * links)
+	_burst(pos, Vector3.UP, feel.kick_particles / 2 + links * 4, 6.0 + links * 2.0, Color(0.4, 0.9, 1.0))
 
 
 func _on_goal_scored(_side: int) -> void:

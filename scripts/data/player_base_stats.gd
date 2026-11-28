@@ -88,6 +88,14 @@ extends Resource
 @export_range(0.0, 3.0, 0.05) var push_cooldown: float
 ## El pase apunta adonde va a estar el compañero dentro de este tiempo.
 @export_range(0.0, 1.0, 0.01) var pass_lead_time: float
+@export_group("De primera")
+## Si la controlaste menos que esto antes de patearla, cuenta como de primera.
+@export_range(0.0, 1.0, 0.01) var one_touch_window: float
+## El pase del compañero vale para un "de primera" hasta este tiempo después.
+@export_range(0.5, 5.0, 0.1) var one_touch_max_flight: float
+## Potencia extra por cada toque de primera encadenado (0,12 = +12 %).
+@export_range(0.0, 0.5, 0.01) var one_touch_power_per_link: float
+@export_range(1, 6, 1) var one_touch_max_links: int
 @export_group("Conducción")
 ## Espacio entre el cuerpo y la pelota cuando la llevás.
 @export_range(0.0, 1.5, 0.01) var dribble_offset: float

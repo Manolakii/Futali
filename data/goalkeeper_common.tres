@@ -17,6 +17,7 @@ high_ball_height = 0.7
 high_reach_mult = 0.4
 near_line_depth = 4.0
 post_overstep = 0.2
+one_timer_reaction_extra = 0.1
 parry_speed_mult = 0.5
 rebound_speed_min = 6.0
 rebound_speed_max = 10.0

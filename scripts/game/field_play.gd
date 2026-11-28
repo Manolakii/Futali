@@ -28,6 +28,9 @@ var tackle_carrier: Player = null
 
 ## Tiempo que queda para que otro "empate" la pelota que se acaba de ganar suelta.
 var _contest_left: float = 0.0
+## Hace cuánto la tiene el que la lleva (para saber si la pateó de primera).
+var control_time: float = 0.0
+
 ## Tiempo que queda de protección después de un robo.
 var _protection_left: float = 0.0
 
@@ -283,6 +286,7 @@ func _resolve_tackles(s: PlayerBaseStats) -> void:
 			controller = null
 			tackle_carrier = p
 			ball.mark_touch(p)
+			ball.reset_chain()
 		elif hit >= 0:
 			# Toca primero al jugador: lo voltea y la pelota queda suelta.
 			var victim: Player = victims[hit]
@@ -385,12 +389,16 @@ func _update_control(delta: float, s: PlayerBaseStats) -> void:
 				_set_controller(_pick_winner(rivals, s), true)
 
 	if controller != null:
+		control_time += delta
 		ball.mark_touch(controller)
 		_apply_dribble(controller, delta, s)
 
 
 func _set_controller(p: Player, is_steal: bool) -> void:
 	controller = p
+	control_time = 0.0
+	if p.team != ball.chain_team:
+		ball.reset_chain() # La agarró el rival: se cortó la cadena.
 	if is_steal:
 		_protection_left = Balance.player_base.steal_protection
 		_contest_left = 0.0

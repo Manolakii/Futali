@@ -338,6 +338,13 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 	var power: float = 0.0
 	var spin: float = 0.0
 
+	# ¿De primera? Le llegó de un compañero y casi no la controló.
+	var passer: Player = ball.last_kick_player as Player
+	var passer_is_mate: bool = passer != null and passer != self and passer.team == team and ball.chain_team == team
+	var controlled_for: float = field_play.control_time if field_play != null and field_play.controller == self else 0.0
+	var one_touch: bool = KickLogic.is_one_touch(passer_is_mate, ball.time_since_kick, s.one_touch_max_flight, controlled_for, s.one_touch_window)
+	var links: int = mini(ball.pass_chain + 1, s.one_touch_max_links) if one_touch else 0
+
 	match action:
 		PlayerInput.PASS:
 			aim = AimAssist.assist(aim, origin, _teammate_targets(s), assist_deg, window_deg)
@@ -369,10 +376,18 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 	if field_play != null and field_play.is_taking_kickoff(self):
 		# Saque del medio: solo para atrás o al costado.
 		aim = KickLogic.kickoff_direction(aim, attack_side())
+		spin = 0.0
+		links = 0
+	speed *= KickLogic.one_touch_power(links, s.one_touch_power_per_link, s.one_touch_max_links)
 	ball.kick(aim.normalized() * speed, lift, self)
-	ball.state.spin = spin if not (field_play != null and field_play.is_taking_kickoff(self)) else 0.0
+	ball.state.spin = spin
+	ball.pass_chain = links
+	ball.chain_team = team
+	ball.one_timer = links > 0
 	_retouch_left = s.retouch_delay
 	Events.ball_kicked.emit(action, power, ball.get_center())
+	if links > 0:
+		Events.one_touch_kick.emit(links, ball.get_center())
 
 
 ## Boca del arco rival, un poco adentro de los palos.

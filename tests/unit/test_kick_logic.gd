@@ -82,3 +82,17 @@ func test_curve_shot_lands_near_target() -> void:
 		if pos.x >= 15.0:
 			break
 	assert_almost_eq(pos.y, target.y, 0.25)
+
+
+func test_one_touch_rules() -> void:
+	assert_true(KickLogic.is_one_touch(true, 0.8, 2.5, 0.0, 0.25), "volea directa")
+	assert_true(KickLogic.is_one_touch(true, 0.8, 2.5, 0.2, 0.25), "la controló un instante")
+	assert_false(KickLogic.is_one_touch(true, 0.8, 2.5, 0.4, 0.25), "la controló demasiado")
+	assert_false(KickLogic.is_one_touch(false, 0.8, 2.5, 0.0, 0.25), "no era de un compañero")
+	assert_false(KickLogic.is_one_touch(true, 3.0, 2.5, 0.0, 0.25), "el pase era viejo")
+
+
+func test_one_touch_power_chain() -> void:
+	assert_eq(KickLogic.one_touch_power(0, 0.12, 3), 1.0)
+	assert_almost_eq(KickLogic.one_touch_power(1, 0.12, 3), 1.12, 0.0001)
+	assert_almost_eq(KickLogic.one_touch_power(5, 0.12, 3), 1.36, 0.0001, "tope de 3")

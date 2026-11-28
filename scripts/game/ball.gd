@@ -10,6 +10,15 @@ var last_kicker: Node = null
 var last_player: Node = null
 ## Quién la tiene en las manos (el arquero), o null.
 var holder: Node = null
+## Toques de primera encadenados por el equipo `chain_team` (0 = ninguno).
+var pass_chain: int = 0
+var chain_team: int = -1
+## El tiro que va volando es de primera (el arquero reacciona peor).
+var one_timer: bool = false
+## Segundos desde la última patada.
+var time_since_kick: float = 0.0
+## El último jugador que la PATEÓ (no cuenta conducirla). Para el "de primera".
+var last_kick_player: Node = null
 
 ## Ya entró: no vuelve a avisar el gol hasta que vuelva al medio.
 var _goal_pending: bool = false
@@ -33,17 +42,28 @@ func _ready() -> void:
 func kick(velocity: Vector2, lift: float, kicker: Node) -> void:
 	holder = null
 	state.spin = 0.0
+	time_since_kick = 0.0
+	one_timer = false
+	last_kick_player = kicker if kicker is Player else null
 	state.velocity = velocity
 	if lift > 0.0:
 		state.vertical_speed = lift
 	mark_touch(kicker)
 
 
-## Anota quién la tocó último.
+## Anota quién la tocó último. Si la toca el arquero, se corta la cadena de primera.
 func mark_touch(toucher: Node) -> void:
 	last_kicker = toucher
 	if toucher is Player:
 		last_player = toucher
+	else:
+		reset_chain()
+
+
+func reset_chain() -> void:
+	pass_chain = 0
+	chain_team = -1
+	one_timer = false
 
 
 ## El arquero la agarra: queda quieta en sus manos hasta que la suelte.
@@ -74,6 +94,9 @@ func reset_to_center() -> void:
 	last_kicker = null
 	last_player = null
 	holder = null
+	time_since_kick = 0.0
+	last_kick_player = null
+	reset_chain()
 	_update_visuals(0.0)
 	Events.ball_reset.emit()
 
@@ -89,6 +112,7 @@ func get_center() -> Vector3:
 func _physics_process(delta: float) -> void:
 	var b: BallSettings = Balance.ball
 	var before := state.position
+	time_since_kick += delta
 	if is_held():
 		var hold_point: Vector3 = holder.call("hold_point")
 		state.position = Vector2(hold_point.x, hold_point.z)
@@ -151,7 +175,7 @@ func _update_trail() -> void:
 		var side: Vector3 = Vector3.UP.cross(dir.normalized()) if dir.length_squared() > 1e-6 else Vector3.RIGHT
 		var t: float = float(i) / float(count - 1)
 		var half_width: float = feel.trail_width * 0.5 * t * clampf(speed() / 22.0, 0.6, 1.8)
-		var color := Color(1.0, 0.95, 0.7, 0.6 * t)
+		var color := Color(0.4, 0.9, 1.0, 0.75 * t) if one_timer else Color(1.0, 0.95, 0.7, 0.6 * t)
 		_trail_mesh.surface_set_color(color)
 		_trail_mesh.surface_add_vertex(p - side * half_width)
 		_trail_mesh.surface_set_color(color)

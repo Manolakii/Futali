@@ -51,6 +51,17 @@ static func curve_shot(origin: Vector2, target: Vector2, goal_center: Vector2, s
 	return res
 
 
+## ¿Esta patada es "de primera"? La pelota la pateó último un compañero, hace poco,
+## y el que patea no la controló (o la controló menos que `window`).
+static func is_one_touch(passer_is_teammate: bool, time_since_pass: float, max_flight: float, controlled_for: float, window: float) -> bool:
+	return passer_is_teammate and time_since_pass <= max_flight and controlled_for <= window
+
+
+## Multiplicador de potencia según cuántos toques de primera van encadenados.
+static func one_touch_power(links: int, per_link: float, max_links: int) -> float:
+	return 1.0 + per_link * clampi(links, 0, max_links)
+
+
 ## En el saque del medio la pelota no puede ir para adelante: si apuntás hacia el
 ## arco rival, sale espejada hacia atrás. Al costado sí se puede.
 static func kickoff_direction(aim: Vector2, attack_side: float) -> Vector2:

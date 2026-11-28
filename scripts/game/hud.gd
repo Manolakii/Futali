@@ -51,6 +51,7 @@ func _ready() -> void:
 	Events.match_started.connect(_on_match_started)
 	Events.match_finished.connect(_on_match_finished)
 	Events.keeper_saved.connect(_on_keeper_saved)
+	Events.one_touch_kick.connect(_on_one_touch_kick)
 
 
 func _process(delta: float) -> void:
@@ -145,6 +146,21 @@ func _on_match_finished(winner: int) -> void:
 	var back: String = "   ·   Menú: B (Backspace)" if PlayerManager.roster_active else ""
 	_result_label.text = "%s\n\nRevancha: A / Start (Espacio / Enter)%s" % [title, back]
 	_result_panel.visible = true
+
+
+## Cartelito que sale de la pelota y sube: "¡DE PRIMERA!", "¡x2!".
+func _on_one_touch_kick(links: int, pos: Vector3) -> void:
+	if camera == null:
+		return
+	var label := _big_label(30 + links * 6)
+	label.text = "¡DE PRIMERA!" if links == 1 else "¡DE PRIMERA x%d!" % links
+	label.add_theme_color_override("font_color", Color(0.45, 0.92, 1.0))
+	add_child(label)
+	label.position = camera.unproject_position(pos) + Vector2(-120.0, -60.0)
+	var tween := create_tween()
+	tween.tween_property(label, "position:y", label.position.y - 60.0, 0.9)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.9).set_delay(0.4)
+	tween.tween_callback(label.queue_free)
 
 
 func _on_pause_changed(message: String) -> void:
