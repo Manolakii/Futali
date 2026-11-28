@@ -41,3 +41,17 @@ func test_overcharge_goes_high_and_crooked() -> void:
 		assert_true(r.overcharged)
 		assert_eq(r.lift, 5.0)
 		assert_between(absf(r.deviation_deg), 7.0, 14.0)
+
+
+func test_kickoff_forward_becomes_backward() -> void:
+	var d := KickLogic.kickoff_direction(Vector2(1.0, 0.0), 1.0)
+	assert_almost_eq(d.x, -1.0, 0.0001)
+	var diag := KickLogic.kickoff_direction(Vector2(1.0, 1.0).normalized(), 1.0)
+	assert_lt(diag.x, 0.0)
+	assert_gt(diag.y, 0.0, "mantiene el costado")
+
+
+func test_kickoff_backward_and_sideways_allowed() -> void:
+	assert_eq(KickLogic.kickoff_direction(Vector2(-1.0, 0.0), 1.0), Vector2(-1.0, 0.0))
+	assert_eq(KickLogic.kickoff_direction(Vector2(0.0, 1.0), 1.0), Vector2(0.0, 1.0))
+	assert_eq(KickLogic.kickoff_direction(Vector2(1.0, 0.0), -1.0), Vector2(1.0, 0.0), "el equipo que ataca a la izquierda saca hacia la derecha")

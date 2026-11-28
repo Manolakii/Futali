@@ -22,6 +22,17 @@ static func is_overcharged(charge_time: float, s: PlayerBaseStats) -> bool:
 	return charge_time > s.overcharge_time
 
 
+## En el saque del medio la pelota no puede ir para adelante: si apuntás hacia el
+## arco rival, sale espejada hacia atrás. Al costado sí se puede.
+static func kickoff_direction(aim: Vector2, attack_side: float) -> Vector2:
+	var out: Vector2 = aim
+	if out.x * attack_side > 0.0:
+		out.x = -out.x
+	if out.length_squared() < 1e-8:
+		out = Vector2(-attack_side, 0.0)
+	return out.normalized()
+
+
 ## Tiro según cuánto tiempo se mantuvo apretado.
 ## Si se pasa de carga, sale alto y torcido hacia un lado al azar.
 static func shot_from_charge(charge_time: float, s: PlayerBaseStats, rng: RandomNumberGenerator) -> ShotResult:

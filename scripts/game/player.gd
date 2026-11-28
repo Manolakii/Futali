@@ -108,6 +108,11 @@ func can_control_ball() -> bool:
 	return state == State.NORMAL and _retouch_left <= 0.0
 
 
+## Acaba de patear: la pelota todavía no puede volver a tocarlo (ni rebotar en su cuerpo).
+func just_kicked() -> bool:
+	return _retouch_left > 0.0
+
+
 func is_staggered() -> bool:
 	return _stagger_left > 0.0
 
@@ -352,6 +357,9 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 			lift = shot.lift
 			power = KickLogic.charge_ratio(charge_time, s)
 
+	if field_play != null and field_play.is_taking_kickoff(self):
+		# Saque del medio: solo para atrás o al costado.
+		aim = KickLogic.kickoff_direction(aim, attack_side())
 	ball.kick(aim.normalized() * speed, lift, self)
 	_retouch_left = s.retouch_delay
 	Events.ball_kicked.emit(action, power, ball.get_center())

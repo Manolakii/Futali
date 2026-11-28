@@ -19,6 +19,7 @@ func before_each() -> void:
 	await wait_physics_frames(2)
 	# Sin candado de saque ni arqueros: acá se prueban otras cosas.
 	field.kickoff_lock_left = 0.0
+	field.kickoff_pending = false
 	for k: Goalkeeper in field.keepers:
 		k.set_physics_process(false)
 		k.position = Vector3(k.side * 20.0, 0.0, 0.0)

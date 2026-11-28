@@ -15,6 +15,9 @@ var keepers: Array[Goalkeeper] = []
 ## mientras dure esto.
 var kickoff_lock_left: float = 0.0
 var kickoff_team: int = -1
+## El saque todavía no se hizo: el que saca no puede conducir, tiene que pasarla
+## (y solo para atrás o al costado).
+var kickoff_pending: bool = false
 ## Quién lleva la pelota (null = está suelta).
 var controller: Player = null
 ## Las cápsulas quietas rellenan los lugares sin humano.
@@ -72,6 +75,12 @@ func reset_for_kickoff(team: int) -> void:
 		k.reset_position()
 	kickoff_team = team
 	kickoff_lock_left = Balance.match_settings.kickoff_lock_time
+	kickoff_pending = true
+
+
+## ¿Este jugador está sacando del medio? (sus patadas solo van para atrás)
+func is_taking_kickoff(p: Player) -> bool:
+	return kickoff_pending and p.team == kickoff_team
 
 
 func human_count() -> int:
@@ -271,6 +280,8 @@ func _ball_vs_bodies(s: PlayerBaseStats) -> void:
 	for p: Player in players:
 		if p.is_down() or bs.height >= s.body_height:
 			continue
+		if p.just_kicked() and ball.last_kicker == p:
+			continue # La pelota que acaba de patear sale atravesando su cuerpo.
 		var to_ball: Vector2 = bs.position - p.ground_position()
 		var dist: float = to_ball.length()
 		var min_d: float = s.body_radius + b.radius
@@ -324,6 +335,8 @@ func _update_control(delta: float, s: PlayerBaseStats) -> void:
 	for p: Player in players:
 		if not p.can_control_ball() or bs.height > s.dribble_max_height:
 			continue
+		if kickoff_pending and (p.team == kickoff_team or kickoff_lock_left > 0.0):
+			continue # En el saque: el que saca la tiene que patear; el rival espera.
 		if bs.position.distance_to(p.ground_position()) > touch_radius:
 			continue
 		if (bs.velocity - p.velocity).length() > s.dribble_max_ball_speed:
@@ -334,6 +347,7 @@ func _update_control(delta: float, s: PlayerBaseStats) -> void:
 		if not touchers.is_empty():
 			_set_controller(_pick_winner(touchers, s), false)
 			_contest_left = s.contest_window
+			kickoff_pending = false
 	else:
 		var rivals: Array[Player] = touchers.filter(func(p: Player) -> bool: return p != controller)
 		if not rivals.is_empty():
@@ -381,6 +395,7 @@ func _apply_dribble(p: Player, delta: float, s: PlayerBaseStats) -> void:
 
 func _on_ball_kicked(_kind: StringName, _power: float, _position: Vector3) -> void:
 	controller = null
+	kickoff_pending = false
 
 
 func _on_ball_reset() -> void:

@@ -118,9 +118,46 @@ func test_keeper_rebounds_cannon() -> void:
 	assert_eq(MatchState.rules.score, [0, 0])
 
 
-func test_close_fast_corner_shot_beats_keeper() -> void:
-	# Tiro fuerte, de cerca y bien al palo: no llega.
-	ball.state.position = Vector2(9.0, -2.0)
-	ball.state.velocity = Vector2(6.0, 4.2).normalized() * 30.0
-	await wait_seconds(0.6)
+func test_placed_shot_to_top_corner_beats_keeper() -> void:
+	# Su debilidad: arriba, a los ángulos, llega menos.
+	field.kickoff_pending = false
+	ball.state.position = Vector2(8.0, -2.0)
+	var dir: Vector2 = (Vector2(15.0, 2.2) - ball.state.position).normalized()
+	ball.kick(dir * 20.0, 6.0, null)
+	await wait_seconds(0.8)
 	assert_eq(MatchState.rules.score, [1, 0])
+
+
+func _key(key: Key, pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = key
+	ev.keycode = key
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+
+
+func test_kickoff_shot_goes_backward() -> void:
+	# Saca el equipo 0 (P1, teclado): aunque patee al arco, la pelota va para atrás.
+	field.reset_for_kickoff(0)
+	var p1: Player = field.players[0]
+	await wait_physics_frames(2)
+	_key(KEY_D, true)
+	await wait_physics_frames(8)
+	_key(KEY_SPACE, true)
+	await wait_physics_frames(2)
+	_key(KEY_SPACE, false)
+	await wait_physics_frames(4)
+	_key(KEY_D, false)
+	assert_eq(ball.last_player, p1, "pateó P1")
+	assert_lt(ball.state.velocity.x, 0.0, "salió para atrás")
+	assert_false(field.kickoff_pending, "el saque ya se hizo")
+
+
+func test_kicker_cannot_dribble_kickoff() -> void:
+	field.reset_for_kickoff(0)
+	await wait_physics_frames(2)
+	_key(KEY_D, true)
+	await wait_seconds(0.5)
+	_key(KEY_D, false)
+	assert_null(field.controller, "en el saque no se conduce")
