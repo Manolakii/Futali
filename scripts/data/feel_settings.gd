@@ -1,0 +1,27 @@
+class_name FeelSettings
+extends Resource
+## Números del "feel": hitstop, sacudida, estela, partículas y cámara.
+## Los valores reales están en data/feel.tres.
+
+@export_group("Hitstop")
+@export_range(0.0, 0.3, 0.005) var hitstop_charged_shot: float
+## Carga mínima (0 a 1) para que el tiro tenga hitstop.
+@export_range(0.0, 1.0, 0.05) var hitstop_min_charge: float
+@export_range(0.0, 1.0, 0.01) var hitstop_time_scale: float
+@export_group("Sacudida de cámara")
+@export_range(0.0, 1.0, 0.01) var shake_charged_shot: float
+@export_range(0.0, 1.0, 0.01) var shake_wall_hit: float
+@export_range(0.0, 40.0, 0.5) var wall_shake_min_impact: float
+@export_range(0.0, 1.0, 0.01) var shake_goal: float
+@export_range(0.1, 10.0, 0.1) var shake_decay: float
+@export_range(0.0, 2.0, 0.01) var shake_max_offset: float
+@export_group("Estela y partículas")
+@export_range(0.0, 40.0, 0.5) var trail_min_speed: float
+@export_range(2, 60, 1) var trail_points: int
+@export_range(0.05, 1.5, 0.01) var trail_width: float
+@export_range(0, 60, 1) var wall_particles: int
+@export_range(0.0, 30.0, 0.5) var wall_fx_min_impact: float
+@export_group("Cámara")
+@export_range(20.0, 89.0, 0.5) var camera_pitch_deg: float
+@export_range(10.0, 90.0, 0.5) var camera_fov: float
+@export_range(-5.0, 10.0, 0.1) var camera_margin: float

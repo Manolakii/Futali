@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BallSettings" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ball_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+radius = 0.22
+max_speed = 36.0
+gravity = 15.0
+air_drag = 0.05
+ceiling_restitution = 0.4
+ground_friction = 3.0
+ground_drag = 0.15
+ground_restitution = 0.5
+ground_bounce_min_speed = 1.5
+ground_bounce_keep = 0.92
+wall_restitution = 0.75
+wall_tangent_keep = 0.95
+net_restitution = 0.15
