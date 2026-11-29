@@ -125,7 +125,7 @@ Las ideas de la sección 16 del GDD, **de a una y probando cada una** antes de s
 - [x] Modo práctica (contra el arquero, un rival quieto o uno que presiona).
 - [x] Amague para esquivar barridas.
 - [x] Paredes que aturden al rival empujado contra ellas.
-- [ ] Todo exagerado: cámara lenta en el gol, gritos y textos del relator.
+- [x] Todo exagerado: cámara lenta en el gol, gritos y textos del relator.
 
 **Pregunta para pasar de fase:** **¿es un vicio? ¿Piden "una más" sin que nadie lo proponga?**
 

@@ -478,3 +478,20 @@ Cómo se anota:
 - **Paredes que aturden:** si un empujón te estrella contra la pared a más de 1,5 m/s, quedás 1,1 s en el piso "aturdido" y perdés la pelota. Te tienen que empujar estando a medio metro, más o menos, de la pared. Si vas perdiendo o empatado, ganás un objeto, como cuando te voltean.
 - **La barrida ahora empuja** al que voltea (8 m/s para donde venía la barrida), así barrer a alguien contra la pared también lo aturde.
 - **Medición:** en 3 minutos solo de IA hubo 21 amagues, 5 aturdidos contra la pared y 59 volteados (barridas y objetos).
+
+## 2026-11-29 — Fase 4½, idea 6: todo exagerado (Claude Code)
+
+### Asumido (números con F1: "Gol exagerado" y "Relator")
+
+- **Gol en cámara lenta:** apenas entra la pelota, el juego va al 20 % durante 1,3 s reales y la cámara se acerca al arco. Si venía una jugada épica, se estira hasta ahí. Además hay una lluvia de chispas doradas.
+- **El grito de gol crece según el gol:** "¡GOL!", "¡GOOOL!", "¡GOOOOOOOL!" o "¡¡GOLAAAAAZO!!". Sale gigante, del color del equipo, y rebota; si es golazo, además tiembla. Cómo se mide el gol (de 0 a 3):
+  - **Por el remate:** chilena = 3; volea o cabezazo = 2; colocado = 1.
+  - **Suma 1** si fue desde más de 14 m, si hubo 2 o más toques de primera, o si fue jugada épica.
+  - **El gol de oro** grita por lo menos como 2.
+- **Relator bobo:** frases de texto abajo de la pantalla ("Relator: «…»"). Las frases están en `data/commentary.tres`, así se pueden cambiar sin tocar código. Habla en estos momentos:
+  - el saque inicial, los goles (comunes, golazos y en contra), las atajadas y las jugadas épicas;
+  - el gol de oro, los últimos 10 segundos y el final;
+  - y a veces (60 %) en las barridas, los amagues, los golpes contra la pared y los objetos.
+- **Cuándo habla:** lo importante (gol, final) pisa cualquier frase, y lo común espera 3 s entre frase y frase. Nunca repite la misma frase dos veces seguidas.
+- **Últimos 10 segundos:** el reloj late en rojo y el relator avisa.
+- **Los gritos con sonido y la hinchada quedan para la fase de sonido** (`PLAN_MVP.md`, Fase 6: "assets CC0. La hinchada va después"). Por ahora los gritos son en pantalla.
