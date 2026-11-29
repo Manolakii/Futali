@@ -9,6 +9,8 @@ var _last_usec: int = 0
 ## FeelFx lo actualiza cada cuadro (entre la pelota y adonde va).
 var focus_active: bool = false
 var focus_point: Vector3 = Vector3.ZERO
+## Zoom de este enfoque (si es menor que 0, el de la jugada épica).
+var focus_zoom: float = -1.0
 var _focus_blend: float = 0.0
 ## Punto que la cámara sigue de verdad (suavizado, para que no pegue saltos).
 var _smoothed_focus: Vector3 = Vector3.ZERO
@@ -62,7 +64,8 @@ func _place(shake_offset: Vector3) -> void:
 		var b: Vector3 = _smoothed_focus
 		var smooth: float = _focus_blend * _focus_blend * (3.0 - 2.0 * _focus_blend)
 		center = Vector3(b.x, 0.0, b.z) * feel.epic_camera_follow * smooth
-		dist *= lerpf(1.0, feel.epic_camera_zoom, smooth)
+		var zoom: float = focus_zoom if focus_zoom > 0.0 else feel.epic_camera_zoom
+		dist *= lerpf(1.0, zoom, smooth)
 	var base := center + Vector3(0.0, sin(pitch) * dist, cos(pitch) * dist)
 	look_at_from_position(base, center, Vector3.UP)
 	position += global_basis.x * shake_offset.x + global_basis.y * shake_offset.y

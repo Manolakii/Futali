@@ -63,3 +63,9 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var shake_dodge: float
 @export_range(0.0, 0.3, 0.005) var hitstop_wall_stun: float
 @export_range(0.0, 1.0, 0.01) var shake_wall_stun: float
+@export_group("Gol exagerado")
+## Cámara lenta después del gol (segundos reales) y a qué velocidad va el juego.
+@export_range(0.0, 4.0, 0.05) var goal_slowmo_time: float
+@export_range(0.05, 1.0, 0.01) var goal_slowmo_scale: float
+## Cuánto se acerca la cámara al arco en el gol (1 = nada, 0,5 = el doble).
+@export_range(0.2, 1.0, 0.01) var goal_camera_zoom: float

@@ -44,3 +44,6 @@ hitstop_dodge = 0.05
 shake_dodge = 0.1
 hitstop_wall_stun = 0.08
 shake_wall_stun = 0.35
+goal_slowmo_time = 1.3
+goal_slowmo_scale = 0.2
+goal_camera_zoom = 0.55

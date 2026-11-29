@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/game/match_root.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/game/pitch.gd" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/debug/debug_panel.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/game/match_flow.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/game/items.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/game/commentator.gd" id="11"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -49,6 +50,11 @@ field_play = NodePath("../FieldPlay")
 script = ExtResource("10")
 field_play = NodePath("../FieldPlay")
 
+[node name="Commentator" type="Node" parent="." node_paths=PackedStringArray("ball", "field_play")]
+script = ExtResource("11")
+ball = NodePath("../Ball")
+field_play = NodePath("../FieldPlay")
+
 [node name="Camera" type="Camera3D" parent="."]
 current = true
 script = ExtResource("5")
@@ -58,12 +64,13 @@ script = ExtResource("6")
 camera_rig = NodePath("../Camera")
 ball = NodePath("../Ball")
 
-[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("field_play", "ball", "camera", "match_flow")]
+[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("field_play", "ball", "camera", "match_flow", "commentator")]
 script = ExtResource("7")
 field_play = NodePath("../FieldPlay")
 ball = NodePath("../Ball")
 camera = NodePath("../Camera")
 match_flow = NodePath("../MatchFlow")
+commentator = NodePath("../Commentator")
 
 [node name="DebugPanel" type="CanvasLayer" parent="."]
 script = ExtResource("8")

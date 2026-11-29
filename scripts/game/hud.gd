@@ -8,6 +8,8 @@ extends CanvasLayer
 @export var ball: Ball
 @export var camera: Camera3D
 @export var match_flow: MatchFlow
+## El relator: sus frases van abajo, y mide qué tan bueno fue el gol para el grito.
+@export var commentator: Commentator
 
 const TEAM_NAMES: Array[String] = ["Equipo Champaka", "Equipo Pipo"]
 const GOAL_SUBLINES: Array[String] = [
@@ -27,6 +29,12 @@ var _score_label: Label
 var _clock_label: Label
 var _center_label: Label
 var _center_left: float = 0.0
+## El grito de gol, gigante y con rebote.
+var _shout_label: Label
+var _shout_left: float = 0.0
+## La frase del relator, abajo al medio.
+var _relator_label: Label
+var _relator_left: float = 0.0
 var _hint_label: Label
 var _save_label: Label
 var _save_left: float = 0.0
@@ -48,6 +56,8 @@ func _ready() -> void:
 		match_flow.pause_changed.connect(_on_pause_changed)
 		match_flow.practice_changed.connect(func(label: String) -> void: _show_center(label + "\n(cruz arriba / abajo o F2 para cambiar)", 2.0))
 	Events.score_changed.connect(_on_score_changed)
+	if commentator != null:
+		commentator.spoke.connect(_on_commentator_spoke)
 	Events.goal_celebration_started.connect(_on_goal_celebration_started)
 	Events.goal_celebration_finished.connect(_on_goal_celebration_finished)
 	Events.golden_goal_started.connect(_on_golden_goal_started)
@@ -66,6 +76,12 @@ func _process(delta: float) -> void:
 	if _center_left > 0.0:
 		_center_left -= delta
 		_center_label.visible = _center_left > 0.0
+	if _shout_left > 0.0:
+		_shout_left -= delta
+		_shout_label.visible = _shout_left > 0.0
+	if _relator_left > 0.0:
+		_relator_left -= delta
+		_relator_label.modulate.a = clampf(_relator_left / 0.4, 0.0, 1.0)
 	if _save_left > 0.0:
 		_save_left -= delta
 		_save_label.visible = _save_left > 0.0
@@ -74,6 +90,10 @@ func _process(delta: float) -> void:
 		_clock_label.modulate = Color(1.0, 0.85, 0.2)
 	elif MatchState.rules.clock_held or not MatchState.is_playing():
 		_clock_label.modulate = Color(0.6, 0.75, 1.0) # Reloj frenado: se ve celestito.
+	elif _is_last_seconds():
+		# Últimos segundos: el reloj late en rojo.
+		var beat: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
+		_clock_label.modulate = Color(1.0, 0.25 + 0.35 * beat, 0.25 + 0.35 * beat)
 	else:
 		_clock_label.modulate = Color.WHITE
 
@@ -115,6 +135,38 @@ func _process(delta: float) -> void:
 			Engine.get_frames_per_second(), ball.speed(), ball.state.height, holder]
 
 
+func _is_last_seconds() -> bool:
+	var r: MatchRules = MatchState.rules
+	if not MatchState.is_playing() or r.practice or r.goal_target > 0 or r.golden_goal:
+		return false
+	return r.time_left <= Balance.commentary.last_seconds
+
+
+## El grito de gol: aparece gigante y rebota (más grande cuanto mejor el gol).
+func _shout(text: String, color: Color, level: int, seconds: float) -> void:
+	_shout_label.text = text
+	_shout_label.add_theme_color_override("font_color", color)
+	_shout_label.visible = true
+	_shout_left = seconds
+	_shout_label.pivot_offset = _shout_label.size * 0.5
+	var big: float = 1.0 + 0.15 * float(level)
+	_shout_label.scale = Vector2.ONE * (big * 1.8)
+	_shout_label.rotation = 0.0
+	var tween := create_tween()
+	tween.tween_property(_shout_label, "scale", Vector2.ONE * big, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	if level >= 2:
+		# Golazo: además tiembla para los costados.
+		tween.tween_property(_shout_label, "rotation", 0.06, 0.08)
+		tween.tween_property(_shout_label, "rotation", -0.06, 0.08)
+		tween.tween_property(_shout_label, "rotation", 0.0, 0.08)
+
+
+func _on_commentator_spoke(text: String) -> void:
+	_relator_label.text = "Relator:  «%s»" % text
+	_relator_label.modulate.a = 1.0
+	_relator_left = Balance.commentary.line_time
+
+
 func _show_center(text: String, seconds: float) -> void:
 	_center_label.text = text
 	_center_label.visible = true
@@ -142,7 +194,13 @@ func _on_goal_celebration_started(team: int, scorer: Node) -> void:
 			who = " en contra de P%d" % (p.player_index + 1)
 			sub = OWN_GOAL_SUBLINES[randi() % OWN_GOAL_SUBLINES.size()]
 	var golden: String = "\n¡Y ES GOL DE ORO!" if MatchState.rules.golden_goal else ""
-	_show_center("¡GOOOL%s!\n%s%s" % [who, sub, golden], Balance.match_settings.celebration_time + 0.2)
+	var level: int = commentator.goal_hype() if commentator != null else 1
+	if golden != "":
+		level = maxi(level, 2)
+	var seconds: float = Balance.match_settings.celebration_time + 0.2
+	_shout(CommentaryLogic.goal_word(level), PlayerManager.TEAM_COLORS[team].lightened(0.3), level, seconds)
+	# Abajo del grito: de quién fue y el chiste.
+	_show_center("\n\nGol%s\n%s%s" % [who, sub, golden], seconds)
 	_hint_label.visible = true
 
 
@@ -293,6 +351,23 @@ func _build() -> void:
 	_center_label.offset_top = -220.0
 	_center_label.visible = false
 	add_child(_center_label)
+
+	_shout_label = _big_label(110)
+	_shout_label.set_anchors_preset(Control.PRESET_CENTER)
+	_shout_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_shout_label.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_shout_label.offset_top = -260.0
+	_shout_label.visible = false
+	add_child(_shout_label)
+
+	_relator_label = _big_label(24)
+	_relator_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.7))
+	_relator_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 0)
+	_relator_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_relator_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_relator_label.offset_bottom = -150.0
+	_relator_label.modulate.a = 0.0
+	add_child(_relator_label)
 
 	_hint_label = _big_label(20)
 	_hint_label.text = "Apretá cualquier botón para seguir"

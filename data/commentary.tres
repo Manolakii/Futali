@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CommentarySettings" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/commentary_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cooldown = 3.0
+line_time = 2.8
+chatter_chance = 0.6
+long_range_distance = 14.0
+last_seconds = 10.0
+kickoff = PackedStringArray("Buenas tardes, Birig Bamba. Arranca el clásico del patio del Salón Beláustegui.", "Rueda la pelota en el asteroide. Que Dios nos agarre confesados.", "Hinchada alienígena a pleno. Bueno, tres vecinos y un perro con antenas.")
+goal = PackedStringArray("¡Gol de {name}! Sencillito, sin firuletes.", "¡La mandó a guardar {name}!", "¡{name} no perdona! ¡Adentro!", "¡Gol de {name}, y {keeper} mirando el cielo estrellado!", "¡Toma, toma, toma! ¡{name} la empujó!")
+great_goal = PackedStringArray("¡¡QUÉ HICISTE, {name}!! ¡Eso no se hace en un patio!", "¡GOLAZO de {name}! ¡Que lo pasen en cadena nacional del asteroide!", "¡{name} la colgó del ángulo! ¡{keeper} todavía la está buscando!", "¡Increíble, {name}! ¡Se le cayeron las antenas a la hinchada!")
+own_goal = PackedStringArray("¡En contra! {name} se equivocó de arco, pasa en las mejores familias.", "¡Ay, {name}! Fue sin querer queriendo.", "¡Gol en contra de {name}! Un regalito para el rival.")
+save = PackedStringArray("¡Qué atajada de {keeper}!", "¡{keeper} dijo NO!", "¡Apareció {keeper}, el muro del patio!", "¡La sacó {keeper} con la punta de los dedos!")
+tackle = PackedStringArray("¡Uh, lo bajó {name}! Fue a la pelota... dice él.", "¡Barrida de {name}! Eso dolió hasta acá.", "¡{name} se tiró con todo! Esto es fútbol de contacto, señores.")
+dodge = PackedStringArray("¡Olé! ¡{name} lo dejó pagando!", "¡Amague de {name} y el otro se fue a comprar puchos!", "¡Qué cintura, {name}!")
+wall = PackedStringArray("¡Contra la pared! Que alguien le pase el teléfono del kinesiólogo.", "¡Se comió la publicidad! Ahora tiene el logo marcado en la frente.", "¡A la pared! Eso no está en el reglamento, pero tampoco hay reglamento.")
+item = PackedStringArray("¡{name} sacó algo del bolsillo! Esto se pone feo.", "¡Ojo con {name}, que viene armado!", "¡Objeto en juego! El árbitro mira para otro lado. Ah, no hay árbitro.")
+epic = PackedStringArray("¡Atención, atención!", "¡Le pegó, le pegó...!", "¡Ahí va, ahí va...!")
+golden_goal = PackedStringArray("¡Gol de oro! El que la mete se lleva todo. Nervios de acero, o de chatarra.", "¡Gol de oro, señores! Que nadie respire.")
+last_seconds_lines = PackedStringArray("¡Últimos segundos! ¡Se termina!", "¡Queda nada! ¡Tiren todo para adelante!")
+win = PackedStringArray("¡Terminó! ¡Ganó el {team}! Fiesta en el patio.", "¡Final! El {team} se lleva la gloria y las facturas.")
+draw = PackedStringArray("¡Terminó empatado! Nadie gana, nadie pierde, todos a merendar.")

@@ -16,6 +16,8 @@ var _epic_end_usec: int = 0
 var _epic_ready_usec: int = 0
 ## Adonde va el tiro (en la línea de gol), para que la cámara mire la jugada entera.
 var _epic_goal_point: Vector3 = Vector3.ZERO
+## La cámara lenta es la del gol (más lenta, con la cámara encima del arco).
+var _goal_slowmo: bool = false
 
 
 func _ready() -> void:
@@ -51,7 +53,7 @@ func _apply_time_scale() -> void:
 	if _hitstop_until_usec > now:
 		Engine.time_scale = Balance.feel.hitstop_time_scale
 	elif _epic_active:
-		Engine.time_scale = Balance.feel.epic_time_scale
+		Engine.time_scale = Balance.feel.goal_slowmo_scale if _goal_slowmo else Balance.feel.epic_time_scale
 	else:
 		Engine.time_scale = 1.0
 
@@ -105,12 +107,12 @@ func _maybe_start_epic(kind: StringName, power: float) -> void:
 ## otro lado, se frena, pasó el tiempo máximo, o un ratito después del gol.
 func _epic_should_end(now: int) -> bool:
 	var feel: FeelSettings = Balance.feel
-	if float(now - _epic_start_usec) / 1_000_000.0 > feel.epic_max_time:
-		return true
 	if ball == null or not is_instance_valid(ball):
 		return true
 	if _epic_end_usec > 0:
 		return now >= _epic_end_usec
+	if float(now - _epic_start_usec) / 1_000_000.0 > feel.epic_max_time:
+		return true
 	if ball.is_in_goal():
 		_epic_end_usec = now + int(feel.epic_goal_tail * 1_000_000.0)
 		return false
@@ -121,10 +123,12 @@ func _epic_should_end(now: int) -> bool:
 
 func _end_epic() -> void:
 	_epic_active = false
+	_goal_slowmo = false
 	_epic_kicker = null
 	_epic_ready_usec = Time.get_ticks_usec() + int(Balance.feel.epic_cooldown * 1_000_000.0)
 	if camera_rig != null:
 		camera_rig.focus_active = false
+		camera_rig.focus_zoom = -1.0
 	Events.epic_moment_ended.emit()
 
 
@@ -195,7 +199,35 @@ func _on_player_wall_stunned(_p: Node, pos: Vector3) -> void:
 
 
 func _on_goal_scored(_side: int) -> void:
-	shake(Balance.feel.shake_goal)
+	var feel: FeelSettings = Balance.feel
+	shake(feel.shake_goal)
+	_burst(ball.get_center() if ball != null else Vector3.ZERO, Vector3.UP, feel.kick_particles * 3, 12.0, Color(1.0, 0.85, 0.3))
+	_start_goal_slowmo()
+
+
+## Gol: todo en cámara lenta un ratito, con la cámara encima del arco.
+## Si venía una jugada épica, la estira.
+func _start_goal_slowmo() -> void:
+	var feel: FeelSettings = Balance.feel
+	if ball == null or feel.goal_slowmo_time <= 0.0:
+		return
+	var now: int = Time.get_ticks_usec()
+	var was_active: bool = _epic_active
+	_epic_active = true
+	_goal_slowmo = true
+	_epic_kicker = ball.last_kicker
+	if not was_active:
+		_epic_start_usec = now
+	_epic_end_usec = now + int(feel.goal_slowmo_time * 1_000_000.0)
+	var b: Vector3 = ball.get_center()
+	_epic_goal_point = Vector3(b.x, 0.0, b.z)
+	if camera_rig != null:
+		camera_rig.focus_active = true
+		camera_rig.focus_zoom = feel.goal_camera_zoom
+		_update_epic_camera()
+	if not was_active:
+		Events.epic_moment_started.emit()
+	_apply_time_scale()
 
 
 func _spawn_wall_particles(pos: Vector3, normal: Vector3, impact: float) -> void:
