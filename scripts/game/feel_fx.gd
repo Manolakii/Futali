@@ -28,6 +28,7 @@ func _ready() -> void:
 	Events.one_touch_kick.connect(_on_one_touch_kick)
 	Events.aerial_strike.connect(_on_aerial_strike)
 	Events.tackle_dodged.connect(_on_tackle_dodged)
+	Events.keeper_saved.connect(_on_keeper_saved)
 	Events.player_wall_stunned.connect(_on_player_wall_stunned)
 
 
@@ -182,6 +183,14 @@ func _on_aerial_strike(kind: StringName, pos: Vector3) -> void:
 	shake(feel.shake_aerial)
 	_burst(pos, Vector3.UP, feel.kick_particles, 9.0, Color(1.0, 1.0, 0.6))
 	_maybe_start_epic(kind, 1.0)
+
+
+func _on_keeper_saved(outcome: int, pos: Vector3) -> void:
+	if outcome == GoalkeeperLogic.Save.CLEAR:
+		# ¡PLOF! El panzazo de Champaka se siente.
+		hitstop(Balance.feel.hitstop_tackle)
+		shake(Balance.feel.shake_wall_stun)
+		_burst(pos, Vector3.UP, Balance.feel.kick_particles, 8.0, Color(0.6, 1.0, 0.5))
 
 
 func _on_tackle_dodged(_dodger: Node, pos: Vector3) -> void:

@@ -7,7 +7,11 @@ const FIELD_PATH := "res://data/field.tres"
 const PLAYER_BASE_PATH := "res://data/player_base.tres"
 const FEEL_PATH := "res://data/feel.tres"
 const MATCH_PATH := "res://data/match.tres"
-const GOALKEEPER_PATH := "res://data/goalkeepers/basic.tres"
+## Un arquero por equipo: 0 = Champaka (arco izquierdo), 1 = Pipo (arco derecho).
+const GOALKEEPER_PATHS: Array[String] = [
+	"res://data/goalkeepers/champaka.tres",
+	"res://data/goalkeepers/pipo.tres",
+]
 const GOALKEEPER_COMMON_PATH := "res://data/goalkeeper_common.tres"
 const AI_PATH := "res://data/ai.tres"
 const ITEMS_PATH := "res://data/items.tres"
@@ -25,8 +29,8 @@ var field: FieldSettings
 var player_base: PlayerBaseStats
 var feel: FeelSettings
 var match_settings: MatchSettings
-## Fase 3: un arquero igual para los dos arcos.
-var goalkeeper: GoalkeeperStats
+## [Champaka, Pipo], por equipo.
+var goalkeepers: Array[GoalkeeperStats] = []
 var goalkeeper_common: GoalkeeperCommon
 var characters: Array[CharacterStats] = []
 var ai: AiSettings
@@ -45,7 +49,9 @@ func reload_all() -> void:
 	player_base = _load(PLAYER_BASE_PATH) as PlayerBaseStats
 	feel = _load(FEEL_PATH) as FeelSettings
 	match_settings = _load(MATCH_PATH) as MatchSettings
-	goalkeeper = _load(GOALKEEPER_PATH) as GoalkeeperStats
+	goalkeepers.clear()
+	for path: String in GOALKEEPER_PATHS:
+		goalkeepers.append(_load(path) as GoalkeeperStats)
 	goalkeeper_common = _load(GOALKEEPER_COMMON_PATH) as GoalkeeperCommon
 	ai = _load(AI_PATH) as AiSettings
 	items = _load(ITEMS_PATH) as ItemSettings
@@ -59,7 +65,7 @@ func reload_all() -> void:
 func save_all() -> Error:
 	var pairs: Array = [
 		[ball, BALL_PATH], [field, FIELD_PATH], [player_base, PLAYER_BASE_PATH], [feel, FEEL_PATH],
-		[match_settings, MATCH_PATH], [goalkeeper, GOALKEEPER_PATH], [goalkeeper_common, GOALKEEPER_COMMON_PATH],
+		[match_settings, MATCH_PATH], [goalkeepers[0], GOALKEEPER_PATHS[0]], [goalkeepers[1], GOALKEEPER_PATHS[1]], [goalkeeper_common, GOALKEEPER_COMMON_PATH],
 		[ai, AI_PATH], [items, ITEMS_PATH], [commentary, COMMENTARY_PATH],
 	]
 	for pair: Array in pairs:

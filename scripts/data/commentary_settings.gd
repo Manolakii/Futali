@@ -21,6 +21,8 @@ extends Resource
 @export var great_goal: PackedStringArray
 @export var own_goal: PackedStringArray
 @export var save: PackedStringArray
+@export var belly: PackedStringArray
+@export var blunder: PackedStringArray
 @export var tackle: PackedStringArray
 @export var dodge: PackedStringArray
 @export var wall: PackedStringArray

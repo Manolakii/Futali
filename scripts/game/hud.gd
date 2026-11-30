@@ -70,6 +70,7 @@ func _ready() -> void:
 	Events.item_awarded.connect(_on_item_awarded)
 	Events.item_used.connect(_on_item_used)
 	Events.tackle_dodged.connect(_on_tackle_dodged)
+	Events.keeper_blunder.connect(_on_keeper_blunder)
 	Events.player_wall_stunned.connect(_on_player_wall_stunned)
 
 
@@ -132,8 +133,8 @@ func _process(delta: float) -> void:
 			holder = "el arquero"
 		elif field_play.controller != null:
 			holder = "P%d" % (field_play.controller.player_index + 1)
-		_info.text = "FPS: %d   ·   Pelota: %.1f m/s, altura %.2f m   ·   La tiene: %s" % [
-			Engine.get_frames_per_second(), ball.speed(), ball.state.height, holder]
+		_info.text = "FPS: %d   ·   Pelota: %.1f m/s, altura %.2f m   ·   La tiene: %s   ·   %s" % [
+			Engine.get_frames_per_second(), ball.speed(), ball.state.height, holder, _keeper_stats_text()]
 
 
 func _is_last_seconds() -> bool:
@@ -283,10 +284,28 @@ func _on_pause_changed(message: String) -> void:
 	_pause_panel.visible = message != ""
 
 
+## Contador de debug: atajadas / tiros de cada arquero, y su cansancio.
+func _keeper_stats_text() -> String:
+	var parts: PackedStringArray = []
+	for k: Goalkeeper in field_play.keepers:
+		var pct: float = k.save_percent()
+		var pct_text: String = "-" if pct < 0.0 else "%d %%" % roundi(pct)
+		parts.append("%s: %d/%d atajadas (%s), cansancio %d" % [k.stats.display_name, k.saves, k.saves + k.goals_against, pct_text, roundi(k.fatigue)])
+	return "   ".join(parts)
+
+
+func _on_keeper_blunder(keeper: Node, pos: Vector3) -> void:
+	var k := keeper as Goalkeeper
+	var text: String = "¡MOCO! ¡Entre las piernas!" if k != null and k.stats.blunder_kind == &"legs" else "¡MOCO! ¡Se tropezó solo!"
+	_popup(text, pos + Vector3.UP * 1.5, 38, Color(1.0, 0.5, 0.3), -90.0)
+
+
 func _on_keeper_saved(outcome: int, _position: Vector3) -> void:
 	_save_label.text = SAVE_LINES[randi() % SAVE_LINES.size()]
 	if outcome == GoalkeeperLogic.Save.REBOUND:
 		_save_label.text += " ¡Ojo el rebote!"
+	elif outcome == GoalkeeperLogic.Save.CLEAR:
+		_save_label.text = "¡PLOF! ¡Panzazo!"
 	_save_label.visible = true
 	_save_left = 1.0
 

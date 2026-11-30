@@ -23,3 +23,5 @@ golden_goal = PackedStringArray("¡Gol de oro! El que la mete se lleva todo. Ner
 last_seconds_lines = PackedStringArray("¡Últimos segundos! ¡Se termina!", "¡Queda nada! ¡Tiren todo para adelante!")
 win = PackedStringArray("¡Terminó! ¡Ganó el {team}! Fiesta en el patio.", "¡Final! El {team} se lleva la gloria y las facturas.")
 draw = PackedStringArray("¡Terminó empatado! Nadie gana, nadie pierde, todos a merendar.")
+belly = PackedStringArray("¡PLOF! ¡Panzazo de {keeper}! ¡La sacó con la barriga!", "¡De panza, {keeper}! ¡Qué manera de atajar!")
+blunder = PackedStringArray("¡NOOO, {keeper}! ¡Qué moco!", "¡Se le escapó a {keeper}! ¡La hinchada lo silba!", "¡{keeper}, por favor! ¡Eso lo ataja mi abuela!")

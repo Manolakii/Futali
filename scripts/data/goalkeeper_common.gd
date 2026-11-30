@@ -9,14 +9,6 @@ extends Resource
 ## Retraso con el que sigue el punto ideal (para no saltar con cada toque).
 @export_range(0.0, 1.0, 0.01) var follow_delay: float
 @export_group("Salir a achicar")
-## Sale si un rival con pelota está a menos de esto del centro del arco...
-@export_range(0.0, 15.0, 0.25) var rush_trigger_distance: float
-## ...una fracción de la distancia a la pelota (sale de a poco)...
-@export_range(0.0, 1.0, 0.05) var rush_fraction: float
-## ...sin alejarse más que esto de la línea (el área chica).
-@export_range(0.5, 6.0, 0.1) var rush_max_out: float
-## Si el delantero está a menos de esto, se tira a los pies a sacarle la pelota.
-@export_range(0.0, 5.0, 0.1) var smother_distance: float
 ## Saliendo, abre más los brazos: tapa hasta esto del cuerpo.
 @export_range(0.0, 1.5, 0.05) var rush_block_reach: float
 ## Brazos abiertos: tapa lo que le pasa a menos de esto del cuerpo, sin tirarse...
@@ -61,3 +53,24 @@ extends Resource
 @export_range(0.0, 5.0, 0.1) var hold_clear_radius: float
 ## Para elegir al compañero "más libre": rivales a menos de esto lo marcan.
 @export_range(1.0, 10.0, 0.5) var marking_radius: float
+@export_group("Cansancio")
+## Cada tiro que le llega suma esto (hasta el tope); baja esto por segundo.
+@export_range(0.0, 100.0, 1.0) var fatigue_per_shot: float
+@export_range(1.0, 200.0, 1.0) var fatigue_max: float
+@export_range(0.0, 50.0, 0.5) var fatigue_recover_per_second: float
+## Cada escalón de cansancio suma esto a la reacción (con tope).
+@export_range(1.0, 100.0, 1.0) var fatigue_step: float
+@export_range(0.0, 0.2, 0.005) var fatigue_reaction_per_step: float
+@export_range(0.0, 0.5, 0.01) var fatigue_reaction_max: float
+## Con más cansancio que esto, se le nota (jadea).
+@export_range(0.0, 100.0, 1.0) var fatigue_visible: float
+@export_group("Errores cómicos")
+## Cada escalón de cansancio suma esto a la probabilidad de error.
+@export_range(0.0, 0.1, 0.005) var blunder_per_step: float
+## Como mucho un error cada tantos segundos, por arquero.
+@export_range(0.0, 300.0, 5.0) var blunder_cooldown: float
+@export_group("Reacciones")
+## Cuánto dura el festejo o el enojo (menos de 1 s, nunca frena el juego).
+@export_range(0.2, 1.0, 0.05) var reaction_time: float
+## Atajadas seguidas para el festejo grande.
+@export_range(2, 10, 1) var streak_saves: int

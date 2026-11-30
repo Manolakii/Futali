@@ -59,8 +59,9 @@ func test_keeper_does_not_dive_at_a_dribble_and_comes_out() -> void:
 		assert_ne(keeper.state, Goalkeeper.State.DIVING, "no se tira a una pelota que alguien lleva")
 		max_out = maxf(max_out, 15.0 - keeper.position.x)
 	_key(KEY_D, false)
-	assert_gt(max_out, Balance.goalkeeper.line_distance + 0.3, "salió a achicar")
-	assert_lte(max_out, Balance.goalkeeper_common.area_length + 0.01, "sin salir del área chica")
+	assert_gt(max_out, keeper.stats.line_distance + 0.3, "salió a achicar")
+	var limit: float = Balance.goalkeeper_common.area_length + keeper.stats.area_extra_out
+	assert_lte(max_out, limit + 0.01, "sin salir más de lo que puede")
 
 
 func test_a_with_neutral_stick_passes_to_mate() -> void:
@@ -158,6 +159,9 @@ func test_ai_mate_attacks_the_box_on_a_cross() -> void:
 	ball.reset_to_center()
 	ball.state.position = Vector2(12.3, 6.5)
 	p3.reset_to(Vector2(4.0, 2.0))
+	# Que Pipo no salga a buscar la pelota (acá está suelta porque P1 está congelado).
+	field.keepers[1].stats = field.keepers[1].stats.duplicate()
+	field.keepers[1].stats.loose_ball_distance = 0.0
 	await wait_seconds(2.0)
 	var g: Vector2 = p3.ground_position()
 	assert_gt(g.x, 8.0, "se metió al área")

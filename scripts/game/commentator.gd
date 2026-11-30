@@ -33,6 +33,7 @@ func _ready() -> void:
 	Events.epic_moment_started.connect(_on_epic_started)
 	Events.goal_celebration_started.connect(_on_goal_celebration_started)
 	Events.keeper_saved.connect(_on_keeper_saved)
+	Events.keeper_blunder.connect(_on_keeper_blunder)
 	Events.player_tackled.connect(_on_player_tackled)
 	Events.tackle_dodged.connect(_on_tackle_dodged)
 	Events.player_wall_stunned.connect(_on_player_wall_stunned)
@@ -128,8 +129,13 @@ func _on_goal_celebration_started(team: int, scorer: Node) -> void:
 	say(key, 3, vars)
 
 
-func _on_keeper_saved(_outcome: int, pos: Vector3) -> void:
-	say(&"save", 1, {"keeper": KEEPER_NAMES[0 if pos.x < 0.0 else 1]})
+func _on_keeper_saved(outcome: int, pos: Vector3) -> void:
+	var key: StringName = &"belly" if outcome == GoalkeeperLogic.Save.CLEAR else &"save"
+	say(key, 2 if key == &"belly" else 1, {"keeper": KEEPER_NAMES[0 if pos.x < 0.0 else 1]})
+
+
+func _on_keeper_blunder(_keeper: Node, pos: Vector3) -> void:
+	say(&"blunder", 2, {"keeper": KEEPER_NAMES[0 if pos.x < 0.0 else 1]})
 
 
 func _on_player_tackled(pos: Vector3) -> void:

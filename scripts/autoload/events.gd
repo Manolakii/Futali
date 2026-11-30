@@ -56,6 +56,8 @@ signal tackle_dodged(dodger: Node, position: Vector3)
 @warning_ignore("unused_signal")
 signal player_wall_stunned(player: Node, position: Vector3)
 @warning_ignore("unused_signal")
+signal keeper_blunder(keeper: Node, position: Vector3)
+@warning_ignore("unused_signal")
 signal kickoff_expired
 @warning_ignore("unused_signal")
 signal ball_reset

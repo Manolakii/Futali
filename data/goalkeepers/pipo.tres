@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="GoalkeeperStats" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goalkeeper_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pipo"
+display_name = "General Pipo"
+body_radius = 0.38
+body_height = 1.75
+line_distance = 1.5
+lateral_speed = 6.0
+rush_speed = 7.0
+rush_trigger_distance = 10.0
+rush_fraction = 0.5
+rush_max_out = 4.5
+smother_distance = 2.2
+loose_ball_distance = 5.0
+area_extra_out = 3.0
+dive_reach = 0.75
+height_reach = 2.4
+reaction_base = 0.15
+reaction_cross_extra = 0.06
+reaction_lob_extra = 0.2
+blind_sign = 1.0
+blind_side_extra = 0.15
+blind_side_reach_mult = 0.75
+ground_time = 0.6
+catch_max_speed = 20.0
+parry_max_speed = 30.0
+belly_min_speed = 0.0
+belly_max_height = 0.0
+belly_clear_speed = 0.0
+blunder_chance = 0.04
+blunder_kind = &"trip"
+body_color = Color(0.42, 0.45, 0.5, 1)
+save_lines = PackedStringArray("¡Lo vi venir! Con un ojo, pero lo vi.", "¡A sus órdenes!", "¡Táctica pura!")
+streak_lines = PackedStringArray("¡DEFENSORES, A FORMAR!", "¡Esto es estrategia, soldados!")
+goal_lines = PackedStringArray("¿Por dónde entró eso?", "Parche... ¿estás ahí?")
+blunder_lines = PackedStringArray("Nadie vio nada. Sigan.", "Fue... una maniobra de distracción.")
