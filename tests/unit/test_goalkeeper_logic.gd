@@ -87,3 +87,48 @@ func test_rush_out_grows_as_attacker_comes() -> void:
 	assert_almost_eq(far, 3.4, 0.0001, "tope: borde del área")
 	assert_almost_eq(near, 2.0, 0.0001)
 	assert_almost_eq(GoalkeeperLogic.rush_out_distance(1.0, 0.4, 1.1, 3.4), 1.1, 0.0001, "nunca más atrás que su lugar")
+
+
+# --- Fase 5: personalidad ---
+
+func test_blind_side_left_eye() -> void:
+	# Pipo en el arco derecho (side = 1) mira hacia -x: su izquierda es +z.
+	assert_true(GoalkeeperLogic.is_blind_side(1.0, 0.0, 1.0, 1.0), "tiro a su izquierda")
+	assert_false(GoalkeeperLogic.is_blind_side(-1.0, 0.0, 1.0, 1.0), "a su derecha ve bien")
+	# En el arco izquierdo (side = -1) mira hacia +x: su izquierda es -z.
+	assert_true(GoalkeeperLogic.is_blind_side(-1.0, 0.0, -1.0, 1.0))
+	assert_false(GoalkeeperLogic.is_blind_side(1.0, 0.0, 1.0, 0.0), "sin parche, nada")
+
+
+func test_belly_clear_only_low_and_hard() -> void:
+	assert_true(GoalkeeperLogic.is_belly_clear(25.0, 0.2, 20.0, 0.5))
+	assert_false(GoalkeeperLogic.is_belly_clear(15.0, 0.2, 20.0, 0.5), "flojo: la atrapa")
+	assert_false(GoalkeeperLogic.is_belly_clear(25.0, 1.0, 20.0, 0.5), "alto: no es de panza")
+	assert_false(GoalkeeperLogic.is_belly_clear(25.0, 0.2, 0.0, 0.5), "Pipo no tiene panzazo")
+
+
+func test_fatigue_rises_and_recovers() -> void:
+	var f: float = 0.0
+	for i in 5:
+		f = GoalkeeperLogic.fatigue_after_shot(f, 25.0, 100.0)
+	assert_eq(f, 100.0, "tope")
+	f = GoalkeeperLogic.fatigue_recover(f, 10.0, 3.0)
+	assert_eq(f, 70.0)
+	assert_eq(GoalkeeperLogic.fatigue_recover(5.0, 10.0, 3.0), 0.0)
+
+
+func test_fatigue_reaction_extra_steps_and_caps() -> void:
+	assert_eq(GoalkeeperLogic.fatigue_reaction_extra(20.0, 25.0, 0.03, 0.12), 0.0)
+	assert_almost_eq(GoalkeeperLogic.fatigue_reaction_extra(50.0, 25.0, 0.03, 0.12), 0.06, 0.0001)
+	assert_almost_eq(GoalkeeperLogic.fatigue_reaction_extra(100.0, 25.0, 0.05, 0.12), 0.12, 0.0001, "tope")
+
+
+func test_blunder_chance_grows_with_fatigue() -> void:
+	assert_almost_eq(GoalkeeperLogic.blunder_chance(0.04, 0.0, 25.0, 0.01), 0.04, 0.0001)
+	assert_almost_eq(GoalkeeperLogic.blunder_chance(0.04, 75.0, 25.0, 0.01), 0.07, 0.0001)
+
+
+func test_one_blunder_per_minute() -> void:
+	assert_true(GoalkeeperLogic.blunder_allowed(5.0, -1.0, 60.0), "nunca se equivocó")
+	assert_false(GoalkeeperLogic.blunder_allowed(30.0, 0.0, 60.0), "hace 30 s: no")
+	assert_true(GoalkeeperLogic.blunder_allowed(61.0, 0.0, 60.0))

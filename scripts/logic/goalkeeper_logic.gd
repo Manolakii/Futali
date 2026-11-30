@@ -2,7 +2,8 @@ class_name GoalkeeperLogic
 extends RefCounted
 ## Cómo piensa el arquero (ARQUERO_IA.md). Funciones puras.
 
-enum Save { CATCH, PARRY, REBOUND }
+## CLEAR = el Panzazo de Champaka: la despeja de panza, lejos y para adelante.
+enum Save { CATCH, PARRY, REBOUND, CLEAR }
 
 
 ## Por dónde y cuándo la pelota cruza el plano x = line_x.
@@ -146,3 +147,47 @@ static func freest_teammate(mates: Array[Vector2], rivals: Array[Vector2], marki
 			best_marks = marks
 			best_advance = advance
 	return best
+
+
+# --- Personalidad (Fase 5) ---
+
+## ¿El punto cae del lado ciego? `blind_sign`: 1 = tuerto del ojo izquierdo,
+## -1 = del derecho, 0 = ve bien. El arquero mira hacia la cancha (hacia -side en x),
+## así que su izquierda queda hacia z * side > 0.
+static func is_blind_side(target_z: float, keeper_z: float, side: float, blind_sign: float) -> bool:
+	if blind_sign == 0.0:
+		return false
+	return (target_z - keeper_z) * side * blind_sign > 0.0
+
+
+## Panzazo: rasante y fuerte, la despeja de panza (si el arquero lo tiene).
+static func is_belly_clear(speed: float, height: float, min_speed: float, max_height: float) -> bool:
+	return min_speed > 0.0 and speed >= min_speed and height <= max_height
+
+
+## Cansancio: sube con cada tiro (hasta el tope) y baja con el tiempo.
+static func fatigue_after_shot(fatigue: float, per_shot: float, max_fatigue: float) -> float:
+	return minf(max_fatigue, fatigue + per_shot)
+
+
+static func fatigue_recover(fatigue: float, per_second: float, dt: float) -> float:
+	return maxf(0.0, fatigue - per_second * dt)
+
+
+## Cuánto tarda de más por el cansancio: un extra por cada escalón (25), con tope.
+static func fatigue_reaction_extra(fatigue: float, step: float, per_step: float, max_extra: float) -> float:
+	if step <= 0.0:
+		return 0.0
+	return minf(max_extra, floorf(fatigue / step) * per_step)
+
+
+## Probabilidad de mandarse un moco: la base, más un poco por cada escalón de cansancio.
+static func blunder_chance(base: float, fatigue: float, step: float, per_step: float) -> float:
+	if step <= 0.0:
+		return base
+	return clampf(base + floorf(fatigue / step) * per_step, 0.0, 1.0)
+
+
+## Como mucho un error cada `cooldown` segundos (`last` < 0 = nunca se equivocó).
+static func blunder_allowed(now: float, last: float, cooldown: float) -> bool:
+	return last < 0.0 or now - last >= cooldown
