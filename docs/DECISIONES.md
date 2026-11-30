@@ -464,7 +464,7 @@ Cómo se anota:
 ### Asumido
 
 - **El reloj se frena mientras se espera el saque del medio** y vuelve a correr cuando alguien toca la pelota. Antes seguía corriendo: con pocos segundos, el partido terminaba mientras el que sacaba esperaba.
-- **Como mucho 5 s frenado** (`kickoff_clock_hold_max` en `match.tres`). Después corre igual, así el que va perdiendo no puede hacer tiempo sin sacar.
+- **Como mucho 5 s frenado** (`kickoff_clock_hold_max` en `match.tres`). Después corre igual, así el que va perdiendo no puede hacer tiempo sin sacar. *(Corregido el 2026-11-29: ver abajo.)*
 - **Reloj frenado = celestito.** Mientras está frenado (saque o festejo), el reloj se ve celeste en vez de blanco.
 
 ## 2026-11-28 — Fase 4½, ideas 4 y 5: amague y paredes que aturden (Claude Code)
@@ -495,3 +495,10 @@ Cómo se anota:
 - **Cuándo habla:** lo importante (gol, final) pisa cualquier frase, y lo común espera 3 s entre frase y frase. Nunca repite la misma frase dos veces seguidas.
 - **Últimos 10 segundos:** el reloj late en rojo y el relator avisa.
 - **Los gritos con sonido y la hinchada quedan para la fase de sonido** (`PLAN_MVP.md`, Fase 6: "assets CC0. La hinchada va después"). Por ahora los gritos son en pantalla.
+
+## 2026-11-29 — Arreglo: hacer tiempo en el saque
+
+### Decidido
+
+- **Si el que saca no saca, a los 5 s se libera el saque:** el reloj empieza a correr y los rivales ya pueden pasar la mitad de la cancha y entrar al círculo central a buscar la pelota. Antes el reloj corría pero los rivales seguían sin poder entrar, y el que iba ganando podía quedarse quieto hasta el final.
+- Sale el cartel "¡Dale que se va! Ya pueden entrar a buscarla".

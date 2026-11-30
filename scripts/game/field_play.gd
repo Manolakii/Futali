@@ -291,10 +291,16 @@ func _bodies_vs_keepers(s: PlayerBaseStats) -> void:
 ## En el saque, los rivales del que saca se quedan en su mitad y fuera del
 ## círculo central hasta que se saque.
 ## El reloj no corre mientras se espera el saque (hasta un máximo).
+## Si el que saca hace tiempo, se termina la espera: el reloj corre, el saque
+## queda libre y los rivales pueden entrar a la mitad y al círculo a buscarla.
 func _update_clock_hold(delta: float) -> void:
 	if kickoff_pending:
 		kickoff_wait += delta
-	MatchState.rules.clock_held = kickoff_pending and kickoff_wait < Balance.match_settings.kickoff_clock_hold_max
+		if kickoff_wait >= Balance.match_settings.kickoff_clock_hold_max:
+			kickoff_pending = false
+			kickoff_lock_left = 0.0
+			Events.kickoff_expired.emit()
+	MatchState.rules.clock_held = kickoff_pending
 
 
 func _apply_kickoff_lock(s: PlayerBaseStats) -> void:

@@ -70,8 +70,22 @@ func test_clock_hold_has_a_limit() -> void:
 	field.reset_for_kickoff(0)
 	field.kickoff_wait = Balance.match_settings.kickoff_clock_hold_max + 0.1
 	await wait_physics_frames(10)
-	assert_true(field.kickoff_pending, "todavía no sacó")
-	assert_false(MatchState.rules.clock_held, "pero el reloj ya corre: no se puede hacer tiempo")
+	assert_false(MatchState.rules.clock_held, "el reloj ya corre: no se puede hacer tiempo")
+	assert_false(field.kickoff_pending, "el saque quedó libre")
+	assert_true(field.kickoff_lock_left <= 0.0, "los rivales ya pueden pasar la mitad")
+
+
+func test_rival_can_enter_center_after_wait() -> void:
+	field.reset_for_kickoff(0)
+	field.kickoff_wait = Balance.match_settings.kickoff_clock_hold_max + 0.1
+	await wait_physics_frames(3)
+	var rival: Player = null
+	for p: Player in field.players:
+		if p.team == 1:
+			rival = p
+	rival.position = Vector3(0.5, 0.0, 0.0)
+	await wait_physics_frames(3)
+	assert_almost_eq(rival.position.x, 0.5, 0.2, "entró al círculo sin que lo saquen")
 
 
 func test_celebration_can_be_skipped() -> void:

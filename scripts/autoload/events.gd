@@ -56,6 +56,8 @@ signal tackle_dodged(dodger: Node, position: Vector3)
 @warning_ignore("unused_signal")
 signal player_wall_stunned(player: Node, position: Vector3)
 @warning_ignore("unused_signal")
+signal kickoff_expired
+@warning_ignore("unused_signal")
 signal ball_reset
 ## Se cambió un número desde el panel de debug (null = se recargó todo).
 @warning_ignore("unused_signal")
