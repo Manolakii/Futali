@@ -38,6 +38,11 @@ func test_ai_with_ball_near_goal_shoots() -> void:
 	for p: Player in field.players:
 		if p != p3:
 			p.position = Vector3(-13.0, 0.0, -8.0 + p.player_index)
+	# Que Pipo no salga a cortarle (acá se prueba que la IA patea).
+	var pipo: Goalkeeper = field.keepers[1]
+	pipo.stats = pipo.stats.duplicate()
+	pipo.stats.rush_trigger_distance = 0.0
+	pipo.stats.loose_ball_distance = 0.0
 	p3.reset_to(Vector2(7.0, 1.0))
 	ball.reset_to_center()
 	ball.state.position = Vector2(7.7, 1.0)

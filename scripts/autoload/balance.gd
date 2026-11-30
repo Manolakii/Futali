@@ -68,6 +68,12 @@ func save_all() -> Error:
 		[match_settings, MATCH_PATH], [goalkeepers[0], GOALKEEPER_PATHS[0]], [goalkeepers[1], GOALKEEPER_PATHS[1]], [goalkeeper_common, GOALKEEPER_COMMON_PATH],
 		[ai, AI_PATH], [items, ITEMS_PATH], [commentary, COMMENTARY_PATH],
 	]
+	# Los personajes y sus habilidades (cada habilidad en su archivo de data/abilities/).
+	for i in characters.size():
+		pairs.append([characters[i], CHARACTER_PATHS[i]])
+		var ab: AbilityData = characters[i].ability
+		if ab != null:
+			pairs.append([ab, "res://data/abilities/%s.tres" % ab.id])
 	for pair: Array in pairs:
 		var err: Error = ResourceSaver.save(pair[0] as Resource, pair[1] as String)
 		if err != OK:
@@ -77,7 +83,7 @@ func save_all() -> Error:
 
 
 func _load(path: String) -> Resource:
-	var res: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	var res: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP)
 	if res == null:
 		push_error("Falta el archivo de datos %s" % path)
 	return res

@@ -78,6 +78,51 @@ func _maybe_dodge(inp: PlayerInput) -> void:
 			_seen_tackles.erase(id)
 
 
+## La IA usa la habilidad cuando la situación lo pide (y no siempre: `ability_chance`).
+func _maybe_use_ability(me: Vector2, ball_pos: Vector2, rival_pos: Array[Vector2], goal_x: float, fp: FieldPlay, s: AiSettings, f: FieldSettings) -> bool:
+	var ab: AbilityRunner = player.ability
+	if ab.cooldown_left > 0.0 or ab.is_active() or fp.is_taking_kickoff(player):
+		return false
+	if _rng.randf() >= s.ability_chance:
+		return false
+	var goal := Vector2(goal_x, 0.0)
+	var to_goal: Vector2 = (goal - me).normalized()
+	var nearest: Vector2 = Vector2.INF
+	for r: Vector2 in rival_pos:
+		if r.distance_to(me) < nearest.distance_to(me):
+			nearest = r
+	var rival_ahead: float = INF
+	if nearest != Vector2.INF and (nearest - me).dot(to_goal) > 0.0:
+		rival_ahead = nearest.distance_to(me)
+	var data: AbilityData = ab.data
+	if data is FuryAbility:
+		var carrier: Player = fp.controller
+		var rival_carrier: bool = carrier != null and carrier.team != player.team and carrier.ground_position().distance_to(me) < s.ability_fury_range
+		var loose_fight: bool = carrier == null and ball_pos.distance_to(me) < s.ability_fury_range and nearest.distance_to(ball_pos) < s.ability_fury_range
+		if rival_carrier or loose_fight:
+			_press(PlayerInput.ABILITY, Vector2.ZERO)
+			return true
+	elif not _has_ball():
+		return false
+	elif data is MercenaryShotAbility:
+		if me.distance_to(goal) < s.ability_shot_range and me.x * signf(goal_x) > -2.0:
+			var keeper_z: float = 0.0
+			for k: Goalkeeper in fp.keepers:
+				if k.team != player.team:
+					keeper_z = k.position.z
+			_press(PlayerInput.ABILITY, AiLogic.shot_target(goal_x, keeper_z, f.goal_width * 0.5, 0.6) - ball_pos)
+			return true
+	elif data is ShadowStepAbility:
+		if rival_ahead < s.ability_dash_range:
+			_press(PlayerInput.ABILITY, to_goal)
+			return true
+	elif data is WallPassAbility:
+		if rival_ahead < s.ability_wall_range:
+			_press(PlayerInput.ABILITY, to_goal)
+			return true
+	return false
+
+
 ## La IA usa el objeto cuando sirve: la lata si tiene a un rival en la mira, la
 ## chatarra si la vienen corriendo de atrás, las esporas si el que lleva la pelota está cerca.
 func _maybe_use_item(me: Vector2, rivals: Array[Player]) -> bool:
@@ -149,6 +194,9 @@ func _decide(_delta: float) -> void:
 	# --- Objetos ---
 	if player.item != &"" and _maybe_use_item(me, rivals):
 		return
+	# --- Habilidad ---
+	if player.ability != null and not defender_only and _maybe_use_ability(me, ball_pos, rival_pos, goal_x, fp, s, f):
+		return
 
 	# --- Saque del medio ---
 	if fp.is_taking_kickoff(player):
@@ -197,7 +245,7 @@ func _decide(_delta: float) -> void:
 	# Un compañero (o nuestro arquero) la acaba de patear hacia acá: salgo a recibirla.
 	var kicker: Player = ball.last_kick_player as Player
 	var mate_passed: bool = kicker != null and kicker != player and kicker.team == player.team
-	if ball.last_kicker is Goalkeeper and (ball.last_kicker as Goalkeeper).team == player.team:
+	if is_instance_valid(ball.last_kicker) and ball.last_kicker is Goalkeeper and (ball.last_kicker as Goalkeeper).team == player.team:
 		mate_passed = i_chase
 	if carrier == null and mate_passed and ball.time_since_kick < Balance.player_base.one_touch_max_flight and ball.speed() > 2.0:
 		_go_to(AiLogic.intercept_point(ball_pos, ball.state.velocity, me, Balance.player_base.run_speed), s)
@@ -268,6 +316,11 @@ func _decide(_delta: float) -> void:
 
 func _with_ball(me: Vector2, ball_pos: Vector2, mates: Array[Player], rival_pos: Array[Vector2], goal_x: float, attack: float, s: AiSettings, f: FieldSettings) -> void:
 	var dist_goal: float = me.distance_to(Vector2(goal_x, 0.0))
+	# Si salió Stewie, la pared: se la paso.
+	var helper: Stewie = player.field_play.helper_of(player)
+	if helper != null and _has_ball_time > 0.15:
+		_press(PlayerInput.PASS, helper.ground_position() + helper.velocity * 0.4 - ball_pos)
+		return
 	# Patear si está cerca del arco.
 	if dist_goal < s.shoot_range and me.x * attack > 0.0:
 		var keeper_z: float = 0.0

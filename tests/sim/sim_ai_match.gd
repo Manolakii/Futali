@@ -52,6 +52,9 @@ func _match(label: String, tweak: Callable) -> void:
 	var on_save := func(_o: int, _pos: Vector3) -> void: saves[0] += 1
 	Events.keeper_saved.connect(on_save)
 	var duels := {"amagues": 0, "pared": 0, "volteados": 0}
+	var abilities := {}
+	var on_ability := func(_p: Node, ab: StringName) -> void: abilities[ab] = abilities.get(ab, 0) + 1
+	Events.ability_used.connect(on_ability)
 	var on_dodge := func(_p: Node, _pos: Vector3) -> void: duels["amagues"] += 1
 	var on_wall := func(_p: Node, _pos: Vector3) -> void: duels["pared"] += 1
 	var on_tackled := func(_pos: Vector3) -> void: duels["volteados"] += 1
@@ -69,6 +72,8 @@ func _match(label: String, tweak: Callable) -> void:
 		gut.p("    gol: " + g)
 	gut.p("    objetos: ganados %d, usados %s" % [item_log["ganados"], str(item_log["usados"])])
 	gut.p("    choques: %s" % str(duels))
+	gut.p("    habilidades: %s" % str(abilities))
+	Events.ability_used.disconnect(on_ability)
 	for k: Goalkeeper in field.keepers:
 		gut.p("    %s: %d atajadas, %d goles en contra (%d %%), cansancio final %d" % [k.stats.display_name, k.saves, k.goals_against, roundi(k.save_percent()), roundi(k.fatigue)])
 	Events.tackle_dodged.disconnect(on_dodge)

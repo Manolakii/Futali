@@ -29,6 +29,7 @@ func _ready() -> void:
 	Events.aerial_strike.connect(_on_aerial_strike)
 	Events.tackle_dodged.connect(_on_tackle_dodged)
 	Events.keeper_saved.connect(_on_keeper_saved)
+	Events.ability_used.connect(_on_ability_used)
 	Events.player_wall_stunned.connect(_on_player_wall_stunned)
 
 
@@ -183,6 +184,21 @@ func _on_aerial_strike(kind: StringName, pos: Vector3) -> void:
 	shake(feel.shake_aerial)
 	_burst(pos, Vector3.UP, feel.kick_particles, 9.0, Color(1.0, 1.0, 0.6))
 	_maybe_start_epic(kind, 1.0)
+
+
+func _on_ability_used(p: Node, ability: StringName) -> void:
+	var feel: FeelSettings = Balance.feel
+	var pos: Vector3 = (p as Node3D).global_position + Vector3.UP * 0.8
+	match ability:
+		&"fury":
+			# El rugido de Tali.
+			shake(feel.shake_wall_stun)
+			hitstop(feel.hitstop_tackle)
+			_burst(pos, Vector3.UP, feel.kick_particles * 2, 9.0, Color(1.0, 0.25, 0.1))
+		&"shadow_step":
+			_burst(pos, Vector3.UP, feel.kick_particles, 4.0, Color(0.55, 0.25, 0.85))
+		&"wall_pass":
+			_burst(pos, Vector3.UP, feel.kick_particles / 2, 4.0, Color(0.6, 0.85, 1.0))
 
 
 func _on_keeper_saved(outcome: int, pos: Vector3) -> void:

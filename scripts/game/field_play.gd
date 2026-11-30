@@ -30,6 +30,8 @@ var fill_mode: FillMode = FillMode.AI
 
 ## El que barrió y se lleva la pelota puesta (null = nadie).
 var tackle_carrier: Player = null
+## Los Stewies en la cancha (la pared de Uwey).
+var helpers: Array[Stewie] = []
 
 ## Tiempo que queda para que otro "empate" la pelota que se acaba de ganar suelta.
 var _contest_left: float = 0.0
@@ -71,6 +73,7 @@ func spawn_keepers() -> void:
 func reset_for_kickoff(team: int) -> void:
 	if items != null:
 		items.clear_all()
+	clear_helpers()
 	controller = null
 	tackle_carrier = null
 	ball.reset_to_center()
@@ -99,6 +102,7 @@ func reset_for_kickoff(team: int) -> void:
 func reset_for_practice() -> void:
 	if items != null:
 		items.clear_all()
+	clear_helpers()
 	controller = null
 	tackle_carrier = null
 	ball.reset_to_center()
@@ -114,6 +118,33 @@ func reset_for_practice() -> void:
 	for k: Goalkeeper in keepers:
 		k.reset_position()
 	ball.state.position = Vector2(1.8, 0.0)
+
+
+## La pared de Stewie: aparece para `p` (si ya había uno suyo, se va).
+func spawn_helper(p: Player, data: WallPassAbility) -> bool:
+	for h: Stewie in helpers:
+		if is_instance_valid(h) and h.owner_player == p:
+			h.queue_free()
+	var st := Stewie.new()
+	st.setup(p, data, ball)
+	add_child(st)
+	helpers.append(st)
+	return true
+
+
+## El Stewie de `p` que todavía está jugando (null si no hay).
+func helper_of(p: Player) -> Stewie:
+	for h: Stewie in helpers:
+		if is_instance_valid(h) and not h.is_queued_for_deletion() and h.owner_player == p and not h.is_leaving():
+			return h
+	return null
+
+
+func clear_helpers() -> void:
+	for h: Stewie in helpers:
+		if is_instance_valid(h):
+			h.queue_free()
+	helpers.clear()
 
 
 ## ¿Este jugador está sacando del medio? (sus patadas solo van para atrás)
@@ -186,7 +217,9 @@ func spawn_players() -> void:
 			var kb: bool = human and slots[i].use_keyboard
 			var joy: int = slots[i].joy_device if human else -1
 			var ai: bool = not human and fill_mode == FillMode.AI
-			_add_player(i, i % 2, 0, not human and not ai, kb, joy, ai)
+			# Los humanos son Tali; los demás, uno de cada personaje (para ver todas las habilidades).
+			var character: int = 0 if human else i % maxi(1, Balance.characters.size())
+			_add_player(i, i % 2, character, not human and not ai, kb, joy, ai)
 
 	# Cada uno a su lugar de arranque.
 	for p: Player in players:
@@ -249,6 +282,8 @@ func _separate_players(s: PlayerBaseStats) -> void:
 			var b: Player = players[j]
 			if a.is_down() or b.is_down() or a.is_sliding() or b.is_sliding():
 				continue
+			if a.is_intangible() or b.is_intangible():
+				continue # Paso de sombra: lo atraviesa.
 			var d: Vector2 = b.ground_position() - a.ground_position()
 			var min_d: float = s.body_radius * 2.0
 			var dist: float = d.length()
@@ -344,7 +379,7 @@ func _resolve_pushes(s: PlayerBaseStats) -> void:
 				best_dist = dist
 		if best != null:
 			var dir: Vector2 = (best.ground_position() - p.ground_position()).normalized()
-			best.apply_push(dir * s.push_impulse)
+			best.apply_push(dir * s.push_impulse * p.push_mult())
 
 
 # --- Barridas ---
@@ -406,6 +441,8 @@ func _resolve_tackles(s: PlayerBaseStats) -> void:
 func _ball_vs_bodies(s: PlayerBaseStats) -> void:
 	var b: BallSettings = Balance.ball
 	var bs := ball.state
+	if controller != null and controller.is_intangible():
+		return # Paso de sombra: nadie le tapa la pelota.
 	for p: Player in players:
 		if p.is_down() or bs.height >= s.body_height:
 			continue
@@ -482,7 +519,11 @@ func _update_control(delta: float, s: PlayerBaseStats) -> void:
 	else:
 		var rivals: Array[Player] = touchers.filter(func(p: Player) -> bool: return p != controller)
 		if not rivals.is_empty():
-			if _contest_left > 0.0:
+			var fury_grace: bool = false
+			for r: Player in rivals:
+				if r.is_fury() and control_time < (r.ability.data as FuryAbility).contest_grace:
+					fury_grace = true
+			if _contest_left > 0.0 or fury_grace:
 				# Pelota dividida: llegaron casi juntos. Desempata el puntaje 70/30.
 				var all: Array[Player] = rivals.duplicate()
 				all.append(controller)
@@ -511,11 +552,19 @@ func _set_controller(p: Player, is_steal: bool) -> void:
 
 
 func _pick_winner(candidates: Array[Player], s: PlayerBaseStats) -> Player:
-	var max_weight: float = s.weight
+	# En Furia, Tali gana todas las divididas.
+	var in_fury: Array[bool] = []
+	var max_weight: float = 0.0
+	for p: Player in candidates:
+		in_fury.append(p.is_fury())
+		max_weight = maxf(max_weight, p.weight())
+	var fury: int = AbilityLogic.fury_winner(in_fury)
+	if fury >= 0:
+		return candidates[fury]
 	var scores: Array[float] = []
 	for p: Player in candidates:
 		var to_ball: Vector2 = ball.state.position - p.ground_position()
-		scores.append(DuelLogic.contest_score(to_ball.length(), p.facing, to_ball, s.weight, max_weight, s.dribble_control_radius, s.contest_proximity_share))
+		scores.append(DuelLogic.contest_score(to_ball.length(), p.facing, to_ball, p.weight(), max_weight, s.dribble_control_radius, s.contest_proximity_share))
 	return candidates[DuelLogic.best_index(scores)]
 
 

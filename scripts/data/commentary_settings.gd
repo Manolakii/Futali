@@ -27,6 +27,10 @@ extends Resource
 @export var dodge: PackedStringArray
 @export var wall: PackedStringArray
 @export var item: PackedStringArray
+@export var fury: PackedStringArray
+@export var mercenary_shot: PackedStringArray
+@export var shadow_step: PackedStringArray
+@export var wall_pass: PackedStringArray
 @export var epic: PackedStringArray
 @export var golden_goal: PackedStringArray
 @export var last_seconds_lines: PackedStringArray

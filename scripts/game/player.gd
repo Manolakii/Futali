@@ -24,10 +24,17 @@ const MESH_HEIGHT := 1.8
 @export var team: int = 0
 ## Cápsula quieta de prueba (sin controles).
 @export var is_dummy: bool = false
-## Índice del personaje en Balance.characters (por ahora solo cambia el nombre).
+## Índice del personaje en Balance.characters (sus multiplicadores y su habilidad).
 @export var character: int = 0
 ## Lo maneja la IA (null = un humano o una cápsula quieta).
 var brain: AiBrain = null
+## La habilidad del personaje (LB / E). null si no tiene.
+var ability: AbilityRunner = null
+## Paso de sombra: intangible (lo atraviesan) y un ratito sin poder barrer al salir.
+var _intangible_left: float = 0.0
+var _tackle_block_left: float = 0.0
+## Velocidad del enganche en curso (amague o paso de sombra).
+var _dash_speed: float = 0.0
 ## El objeto que tiene (&"" = ninguno). Ver ItemLogic.
 var item: StringName = &""
 var _dizzy_left: float = 0.0
@@ -101,8 +108,130 @@ func _ready() -> void:
 	stamina = Balance.player_base.stamina_max
 	facing = Vector2.RIGHT if team == 0 else Vector2.LEFT
 	_rng.randomize()
+	var cs: CharacterStats = char_stats()
+	if cs != null and cs.ability != null:
+		ability = AbilityRunner.new(self, cs.ability)
 	_build_visuals()
 	Events.balance_changed.connect(_on_balance_changed)
+
+
+# --- Personaje y habilidad ---
+
+## Los multiplicadores del personaje (null si no hay).
+func char_stats() -> CharacterStats:
+	if character >= 0 and character < Balance.characters.size():
+		return Balance.characters[character]
+	return null
+
+
+func is_fury() -> bool:
+	return ability != null and ability.is_fury()
+
+
+func _fury() -> FuryAbility:
+	return ability.data as FuryAbility if is_fury() else null
+
+
+## Un stat del personaje: el normal, o el de la Furia mientras dura.
+func _mult(normal: StringName, fury_field: StringName) -> float:
+	var cs: CharacterStats = char_stats()
+	var base: float = float(cs.get(normal)) if cs != null else 1.0
+	var f: FuryAbility = _fury()
+	var fury_value: float = float(f.get(fury_field)) if f != null and fury_field != &"" else 0.0
+	return AbilityLogic.stat_mult(base, fury_value, f != null)
+
+
+func speed_mult() -> float:
+	return _mult(&"speed_mult", &"speed_mult")
+
+
+func sprint_mult() -> float:
+	return _mult(&"sprint_mult", &"speed_mult")
+
+
+func accel_mult() -> float:
+	return _mult(&"accel_mult", &"accel_mult")
+
+
+func shot_power_mult() -> float:
+	return _mult(&"shot_power_mult", &"shot_power_mult")
+
+
+## El pase: el del personaje, y en Furia además más fuerte (no toca fino).
+func pass_power_mult() -> float:
+	var f: FuryAbility = _fury()
+	return _mult(&"pass_power_mult", &"") * (f.pass_power_mult if f != null else 1.0)
+
+
+func weight() -> float:
+	return Balance.player_base.weight * _mult(&"weight_mult", &"")
+
+
+func push_mult() -> float:
+	var f: FuryAbility = _fury()
+	return f.push_mult if f != null else 1.0
+
+
+func is_intangible() -> bool:
+	return _intangible_left > 0.0
+
+
+## ¿Puede patear ya mismo? (para las habilidades que necesitan la pelota al pie)
+func can_ability_kick() -> bool:
+	var s: PlayerBaseStats = Balance.player_base
+	if state != State.NORMAL or ball == null:
+		return false
+	if field_play != null and field_play.is_taking_kickoff(self):
+		return false
+	return _can_kick(s)
+
+
+## Paso de sombra: un dash intangible hacia donde apuntás (con la pelota pegada).
+func shadow_step(sh: ShadowStepAbility) -> void:
+	var dir: Vector2 = input.move.normalized() if input.move.length() > 0.1 else facing
+	_start_dash(dir, sh.dash_distance, sh.dash_duration, sh.dash_duration)
+	_intangible_left = sh.dash_duration
+	_tackle_block_left = sh.dash_duration + sh.exit_recovery
+	facing = dir
+
+
+## Tiro de mercenario: cañonazo de lejos, comba a media distancia, picada de cerca.
+func mercenary_kick(m: MercenaryShotAbility) -> bool:
+	var s: PlayerBaseStats = Balance.player_base
+	if not can_ability_kick():
+		return false
+	var origin: Vector2 = ball.state.position
+	var goal_x: float = attack_side() * Balance.field.length * 0.5
+	var goal := Vector2(goal_x, 0.0)
+	var mode: StringName = AbilityLogic.mercenary_mode(origin.distance_to(goal), m.near_distance, m.far_distance)
+	var aim: Vector2 = input.move.normalized() if input.move.length() > 0.1 else facing
+	var assist_deg: float = (s.aim_assist_kb_deg if input.last_used_keyboard else s.aim_assist_joy_deg) * 1.5
+	aim = AimAssist.assist(aim, origin, _goal_targets(), assist_deg, assist_deg * s.aim_assist_window_mult)
+	var kind: StringName = PlayerInput.SHOT
+	var speed: float = m.cannon_speed
+	var lift: float = 0.0
+	var spin: float = 0.0
+	match mode:
+		AbilityLogic.CURVE:
+			kind = PLACED
+			speed = m.curve_speed
+			lift = m.curve_lift
+			var target: Vector2 = origin + aim * (absf(goal_x - origin.x) / maxf(0.2, absf(aim.x)))
+			var curve := KickLogic.curve_shot(origin, target, goal, speed, m.curve_deg)
+			aim = curve.launch
+			spin = curve.spin
+		AbilityLogic.CHIP:
+			kind = PlayerInput.LOB
+			speed = m.chip_speed
+			lift = m.chip_lift
+	ball.kick(aim.normalized() * speed, lift, self)
+	ball.state.spin = spin
+	ball.reset_chain()
+	_retouch_left = s.retouch_delay
+	_charging = false
+	_charge_time = 0.0
+	Events.ball_kicked.emit(kind, 1.0 if mode == AbilityLogic.CANNON else 0.0, ball.get_center())
+	return true
 
 
 func ground_position() -> Vector2:
@@ -251,6 +380,9 @@ func reset_to(spot: Vector2) -> void:
 	_dodge_left = 0.0
 	_dodge_window_left = 0.0
 	_stunned_left = 0.0
+	_intangible_left = 0.0
+	if ability != null:
+		ability.stop()
 
 
 func start_push_cooldown() -> void:
@@ -290,6 +422,10 @@ func _tick_timers(delta: float) -> void:
 	_dodge_left -= delta
 	_dodge_window_left -= delta
 	_dodge_cooldown_left -= delta
+	_intangible_left -= delta
+	_tackle_block_left -= delta
+	if ability != null:
+		ability.update(delta)
 	_stunned_left -= delta
 
 
@@ -305,20 +441,23 @@ func _update_movement(delta: float, s: PlayerBaseStats) -> void:
 
 	if _dodge_left > 0.0:
 		# El enganche: sale disparado para el costado, sin girar.
-		velocity = _dodge_dir * (s.dodge_distance / maxf(0.01, s.dodge_duration))
+		velocity = _dodge_dir * _dash_speed
 		return
-	var top_speed: float = s.sprint_speed if sprinting else s.run_speed
+	var top_speed: float = s.sprint_speed * sprint_mult() if sprinting else s.run_speed * speed_mult()
 	if is_staggered():
 		top_speed *= s.stagger_speed_mult
 	if is_dizzy():
 		top_speed *= Balance.items.dizzy_speed_mult
-	velocity = MovementLogic.approach_velocity(velocity, move * top_speed, s.acceleration, s.deceleration, delta)
+	var acc: float = accel_mult()
+	velocity = MovementLogic.approach_velocity(velocity, move * top_speed, s.acceleration * acc, s.deceleration * acc, delta)
 	if move.length() > 0.1:
-		facing = MovementLogic.rotate_toward(facing, move.normalized(), s.turn_rate_deg, delta)
+		facing = MovementLogic.rotate_toward(facing, move.normalized(), s.turn_rate_deg * _mult(&"turn_mult", &""), delta)
 
 
 func _update_slide(delta: float, s: PlayerBaseStats) -> void:
-	velocity = slide_direction * (s.tackle_distance / maxf(0.01, s.tackle_duration))
+	var f: FuryAbility = _fury()
+	var reach: float = s.tackle_distance * (f.tackle_distance_mult if f != null else 1.0)
+	velocity = slide_direction * (reach / maxf(0.01, s.tackle_duration))
 	_state_left -= delta
 	if _state_left <= 0.0:
 		# Termina en el piso: si erró, queda clavado más tiempo.
@@ -370,11 +509,15 @@ func _update_actions(delta: float, s: PlayerBaseStats) -> void:
 		_buffer_action(PlayerInput.LOB, 0.0, s)
 	if input.is_pressed(PlayerInput.ITEM) and item != &"" and field_play != null and field_play.items != null:
 		field_play.items.use(self, input.move)
+	if input.is_pressed(PlayerInput.ABILITY) and ability != null:
+		ability.try_activate()
+		if _dodge_left > 0.0 or not is_instance_valid(ball):
+			return
 	if input.is_pressed(PlayerInput.TACKLE):
 		# B: con la pelota cerca es pase aéreo (centro); sin pelota, barrida.
 		if _ball_close(s):
 			_buffer_action(LOFTED, 0.0, s)
-		elif not _has_ball():
+		elif not _has_ball() and _tackle_block_left <= 0.0:
 			_start_slide()
 			return
 	_update_shot_button(delta, s)
@@ -399,10 +542,16 @@ func _start_dodge(s: PlayerBaseStats) -> void:
 		else:
 			dir = facing.orthogonal() * _dodge_side
 			_dodge_side = -_dodge_side
-	_dodge_dir = dir.normalized()
-	_dodge_left = s.dodge_duration
-	_dodge_window_left = s.dodge_window
+	_start_dash(dir, s.dodge_distance, s.dodge_duration, s.dodge_window)
 	_dodge_cooldown_left = s.dodge_cooldown
+
+
+## Un enganche rápido (amague o paso de sombra): `window` es cuánto le pasan de largo.
+func _start_dash(dir: Vector2, distance: float, duration: float, window: float) -> void:
+	_dodge_dir = dir.normalized()
+	_dodge_left = duration
+	_dash_speed = distance / maxf(0.01, duration)
+	_dodge_window_left = window
 
 
 func _start_slide() -> void:
@@ -539,7 +688,7 @@ func _aerial_strike(s: PlayerBaseStats) -> void:
 			lift = 0.0
 		&"chilena":
 			speed = s.chilena_speed
-	speed *= KickLogic.one_touch_power(links, s.one_touch_power_per_link, s.one_touch_max_links)
+	speed *= KickLogic.one_touch_power(links, s.one_touch_power_per_link, s.one_touch_max_links) * shot_power_mult()
 	ball.kick(aim.normalized() * speed, lift, self)
 	if kind == &"header":
 		ball.state.vertical_speed = -s.header_down # Pique hacia abajo.
@@ -588,6 +737,7 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 	var links: int = mini(ball.pass_chain + 1, s.one_touch_max_links) if one_touch else 0
 
 	var pass_target: Player = null
+	var homing: Node3D = null
 	match action:
 		PlayerInput.PASS, LOFTED:
 			# A es pase: va al compañero. Sin mover el stick, siempre; moviéndolo,
@@ -595,9 +745,14 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 			var targets: Array[Vector2] = _teammate_targets(s)
 			if input.move.length() <= 0.1 and not targets.is_empty():
 				aim = (targets[0] - origin).normalized()
-			var assisted: Vector2 = AimAssist.assist(aim, origin, targets, s.pass_assist_deg, s.pass_assist_window_deg)
+			var pass_mult: float = _mult(&"aim_assist_mult", &"")
+			var assisted: Vector2 = AimAssist.assist(aim, origin, targets, s.pass_assist_deg * pass_mult, s.pass_assist_window_deg * pass_mult)
 			pass_target = _mate_in_window(aim, origin, s)
 			aim = assisted
+			# La pared de Stewie: si está en la cancha y apuntás para su lado, va a él.
+			var helper: Node3D = field_play.helper_of(self) if field_play != null else null
+			if helper != null and rad_to_deg(absf(aim.angle_to(_helper_target(helper, s) - origin))) < s.pass_assist_window_deg:
+				homing = helper
 			if action == LOFTED:
 				var dist: float = 10.0
 				if pass_target != null:
@@ -605,16 +760,16 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 				lift = s.lofted_lift
 				speed = KickLogic.lofted_speed(dist, lift, Balance.ball.gravity, s.lofted_target_height, s.lofted_min_speed, s.lofted_max_speed)
 			else:
-				speed = s.pass_speed
+				speed = s.pass_speed * pass_power_mult()
 		PlayerInput.LOB:
 			aim = AimAssist.assist(aim, origin, _goal_targets(), assist_deg, window_deg)
-			speed = s.lob_speed
+			speed = s.lob_speed * shot_power_mult()
 			lift = s.lob_lift
 		PLACED:
 			# Más suave, a media altura y con más ayuda: para ponerla en un rincón.
 			var placed_deg: float = assist_deg * s.placed_aim_assist_mult
 			aim = AimAssist.assist(aim, origin, _goal_targets(), placed_deg, placed_deg * s.aim_assist_window_mult)
-			speed = s.placed_speed
+			speed = s.placed_speed * shot_power_mult()
 			lift = s.placed_lift
 			# Comba: sale abierto y se cierra hacia donde apuntaste.
 			var goal_x: float = attack_side() * Balance.field.length * 0.5
@@ -626,7 +781,7 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 			var shot := KickLogic.shot_from_charge(charge_time, s, _rng)
 			aim = AimAssist.assist(aim, origin, _goal_targets(), assist_deg, window_deg)
 			aim = aim.rotated(deg_to_rad(shot.deviation_deg))
-			speed = shot.speed
+			speed = shot.speed * shot_power_mult()
 			lift = shot.lift
 			power = KickLogic.charge_ratio(charge_time, s)
 
@@ -641,9 +796,11 @@ func _do_kick(action: StringName, charge_time: float, s: PlayerBaseStats) -> voi
 	ball.pass_chain = links
 	ball.chain_team = team
 	ball.one_timer = links > 0
-	if pass_target != null and not (field_play != null and field_play.is_taking_kickoff(self)):
+	if homing == null:
+		homing = pass_target
+	if homing != null and not (field_play != null and field_play.is_taking_kickoff(self)):
 		# Medio teledirigido: en el aire dobla un poquito hacia el compañero.
-		ball.homing_target = pass_target
+		ball.homing_target = homing
 		ball.homing_left = s.pass_homing_time
 		ball.homing_rate = deg_to_rad(s.pass_homing_deg_per_s)
 	_retouch_left = s.retouch_delay
@@ -678,10 +835,23 @@ func _goal_targets() -> Array[Vector2]:
 
 
 ## Compañeros, adonde van a estar en un ratito (el pase va a la carrera).
+## Adonde va a estar Stewie cuando le llegue el pase.
+func _helper_target(helper: Node3D, s: PlayerBaseStats) -> Vector2:
+	var pos := Vector2(helper.global_position.x, helper.global_position.z)
+	var travel: float = ground_position().distance_to(pos) / maxf(1.0, s.pass_speed)
+	return pos + (helper as Stewie).velocity * travel
+
+
 func _teammate_targets(s: PlayerBaseStats) -> Array[Vector2]:
 	var targets: Array[Vector2] = []
 	if field_play == null:
 		return targets
+	# Stewie primero: si está, la pared es la idea.
+	var helper: Node3D = field_play.helper_of(self)
+	if helper != null:
+		var hp: Vector2 = _helper_target(helper, s)
+		targets.append(hp)
+		targets.append(hp)
 	for mate: Player in field_play.players:
 		if mate == self or mate.team != team:
 			continue
@@ -735,6 +905,9 @@ func _update_visuals(s: PlayerBaseStats) -> void:
 	var lean_axis := Vector3(lean_dir.y, 0.0, -lean_dir.x)
 	_visual_root.basis = Basis(lean_axis.normalized(), lean) if lean != 0.0 else Basis.IDENTITY
 	_visual_root.scale = Vector3(radius_scale, height_scale, radius_scale)
+	if is_fury():
+		# Furia: más grandote (hasta que llegue el modelo de Tali Furia).
+		_visual_root.scale *= (ability.data as FuryAbility).visual_scale
 
 	# Mientras carga, se "infla" un poco; si se pasa, titila en blanco.
 	var squash: float = 1.0 + charge_ratio() * 0.12
@@ -744,6 +917,10 @@ func _update_visuals(s: PlayerBaseStats) -> void:
 	if is_overcharged():
 		var blink: bool = int(Time.get_ticks_msec() / 70) % 2 == 0
 		_body_material.albedo_color = Color.WHITE if blink else base_color
+	elif is_intangible():
+		_body_material.albedo_color = Color(0.55, 0.25, 0.85) # Paso de sombra: violeta.
+	elif is_fury():
+		_body_material.albedo_color = base_color.lerp(Color(0.95, 0.15, 0.1), 0.55 + 0.15 * sin(Time.get_ticks_msec() * 0.02))
 	elif is_dodging():
 		_body_material.albedo_color = base_color.lerp(Color(0.7, 1.0, 1.0), 0.45)
 	elif _invulnerable_left > 0.0:

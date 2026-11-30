@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ShadowStepAbility" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/shadow_step_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shadow_step"
+display_name = "Paso de sombra"
+cooldown = 8.0
+duration = 0.0
+needs_ball = false
+dash_distance = 5.0
+dash_duration = 0.15
+exit_recovery = 0.2

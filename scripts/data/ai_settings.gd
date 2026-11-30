@@ -56,3 +56,13 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var dodge_chance: float
 ## Amaga cuando la barrida está a menos de esto.
 @export_range(0.5, 5.0, 0.1) var dodge_trigger_distance: float
+@export_group("Habilidades")
+## Probabilidad de usar la habilidad cada vez que "piensa" y se da la situación.
+@export_range(0.0, 1.0, 0.05) var ability_chance: float
+## Furia: si el rival con pelota (o una dividida) está a menos de esto.
+@export_range(0.5, 10.0, 0.25) var ability_fury_range: float
+## Tiro de mercenario: lo usa a menos de esto del arco.
+@export_range(2.0, 30.0, 0.5) var ability_shot_range: float
+## Paso de sombra y pared: si tiene un rival adelante a menos de esto.
+@export_range(0.5, 8.0, 0.25) var ability_dash_range: float
+@export_range(0.5, 10.0, 0.25) var ability_wall_range: float

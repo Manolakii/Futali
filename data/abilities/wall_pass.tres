@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WallPassAbility" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/wall_pass_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wall_pass"
+display_name = "La pared de Stewie"
+cooldown = 14.0
+duration = 3.0
+needs_ball = false
+spawn_distance = 4.0
+run_speed = 6.5
+diagonal = 0.6
+return_speed = 17.0
+return_lead = 0.5
+touch_radius = 1.0

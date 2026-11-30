@@ -71,6 +71,7 @@ func _ready() -> void:
 	Events.item_used.connect(_on_item_used)
 	Events.tackle_dodged.connect(_on_tackle_dodged)
 	Events.keeper_blunder.connect(_on_keeper_blunder)
+	Events.ability_used.connect(_on_ability_used)
 	Events.player_wall_stunned.connect(_on_player_wall_stunned)
 
 
@@ -118,6 +119,20 @@ func _process(delta: float) -> void:
 			label.text += "  ~mareado~"
 		if p.is_stunned():
 			label.text += "  *aturdido*"
+		if p.is_fury():
+			label.text += "  ¡FURIA!"
+		# La habilidad: barrita celeste que se llena; llena = lista (LB / E).
+		var ability_bar := parts[4] as ProgressBar
+		ability_bar.visible = p.ability != null
+		if p.ability != null:
+			var ratio: float = p.ability.ready_ratio()
+			ability_bar.value = ratio * 100.0
+			ability_bar.position = screen + Vector2(-40.0, 2.0)
+			var ready: bool = ratio >= 1.0
+			ability_bar.size = Vector2(80.0, 6.0)
+			ability_bar.modulate = Color(1.6, 1.6, 1.6) if ready and int(Time.get_ticks_msec() / 300) % 2 == 0 else Color.WHITE
+			if ready:
+				label.text += "  ★ LB"
 		label.position = screen + Vector2(-label.size.x * 0.5, -48.0)
 		stamina_bar.position = screen + Vector2(-40.0, -10.0)
 		stamina_bar.value = p.stamina_ratio() * 100.0
@@ -294,6 +309,16 @@ func _keeper_stats_text() -> String:
 	return "   ".join(parts)
 
 
+func _on_ability_used(p: Node, ability: StringName) -> void:
+	var texts: Dictionary = {
+		&"fury": "¡¡FURIAAA!!",
+		&"mercenary_shot": "¡Tiro de mercenario!",
+		&"shadow_step": "¡Paso de sombra!",
+		&"wall_pass": "¡Stewie, vení!",
+	}
+	_popup(texts.get(ability, "¡Habilidad!"), (p as Player).global_position + Vector3.UP * 2.2, 32, Color(0.6, 0.85, 1.0), -95.0)
+
+
 func _on_keeper_blunder(keeper: Node, pos: Vector3) -> void:
 	var k := keeper as Goalkeeper
 	var text: String = "¡MOCO! ¡Entre las piernas!" if k != null and k.stats.blunder_kind == &"legs" else "¡MOCO! ¡Se tropezó solo!"
@@ -318,7 +343,7 @@ func _sync_tags() -> void:
 			alive.append(p.get_instance_id())
 	for id: int in _tags.keys():
 		if not alive.has(id):
-			for i in range(1, 4):
+			for i in range(1, (_tags[id] as Array).size()):
 				(_tags[id][i] as Node).queue_free()
 			_tags.erase(id)
 	for p: Player in field_play.players:
@@ -341,7 +366,7 @@ func _sync_tags() -> void:
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
 		label.add_theme_constant_override("outline_size", 5)
 		add_child(label)
-		_tags[id] = [p, label, _make_bar(Color(0.3, 0.9, 0.4)), _make_bar(Color(1.0, 0.8, 0.2))]
+		_tags[id] = [p, label, _make_bar(Color(0.3, 0.9, 0.4)), _make_bar(Color(1.0, 0.8, 0.2)), _make_bar(Color(0.45, 0.75, 1.0))]
 
 func _big_label(font_size: int) -> Label:
 	var label := Label.new()
@@ -457,7 +482,7 @@ func _build() -> void:
 	help.add_theme_constant_override("outline_size", 6)
 	help.text = "\n".join([
 		"Moverse: WASD / stick izq.   Sprint: Shift / RT   ·   Sin pelota: barrida L / B, empujón J / A (contra la pared, aturde)",
-		"Amague (esquiva barridas si lo hacés justo): U / stick derecho de golpe para un lado",
+		"Amague (esquiva barridas si lo hacés justo): U / stick derecho de golpe para un lado   ·   Habilidad del personaje: E / LB (barrita celeste)",
 		"Pase: J / A   ·   Pase aéreo: L / B   ·   Tiro: Espacio / X (mantené para cargar)   ·   Colocado: I + Espacio / R1 + X   ·   Globo: K / Y",
 		"Pelota en el aire + Espacio / X: cabezazo, volea o chilena (de espaldas al arco)",
 		"Objeto (lo ganás si te voltean yendo abajo): LT / Q   ·   Start / Esc: pausa   ·   F1 / Back: panel de números   ·   R: pelota al medio   ·   F2: lugares vacíos (IA / quietas / nada)",

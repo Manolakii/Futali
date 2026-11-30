@@ -1,8 +1,18 @@
-[gd_resource type="Resource" script_class="CharacterStats" format=3]
+[gd_resource type="Resource" script_class="CharacterStats" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/character_stats.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/fury.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"tali"
 display_name = "Tali"
+speed_mult = 0.95
+sprint_mult = 0.95
+accel_mult = 0.95
+turn_mult = 1.0
+shot_power_mult = 1.0
+pass_power_mult = 1.0
+aim_assist_mult = 1.0
+weight_mult = 1.05
+ability = ExtResource("2")

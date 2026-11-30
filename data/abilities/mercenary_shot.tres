@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MercenaryShotAbility" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mercenary_shot_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mercenary_shot"
+display_name = "Tiro de mercenario"
+cooldown = 12.0
+duration = 0.0
+needs_ball = true
+near_distance = 8.0
+far_distance = 15.0
+cannon_speed = 36.0
+curve_speed = 21.0
+curve_lift = 2.5
+curve_deg = 24.0
+chip_speed = 9.0
+chip_lift = 8.0

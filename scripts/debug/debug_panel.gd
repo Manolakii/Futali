@@ -99,6 +99,10 @@ func _rebuild() -> void:
 		["OBJETOS", Balance.items],
 		["RELATOR", Balance.commentary],
 	]
+	for c: CharacterStats in Balance.characters:
+		sections.append(["PERSONAJE: " + c.display_name, c])
+		if c.ability != null:
+			sections.append(["HABILIDAD: " + c.ability.display_name, c.ability])
 	for section: Array in sections:
 		var res := section[1] as Resource
 		if res == null:

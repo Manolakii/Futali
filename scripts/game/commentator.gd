@@ -38,6 +38,7 @@ func _ready() -> void:
 	Events.tackle_dodged.connect(_on_tackle_dodged)
 	Events.player_wall_stunned.connect(_on_player_wall_stunned)
 	Events.item_used.connect(_on_item_used)
+	Events.ability_used.connect(func(p: Node, ab: StringName) -> void: _chatter(ab, {"name": name_of(p)}))
 	Events.golden_goal_started.connect(_on_golden_goal_started)
 	Events.match_started.connect(_on_match_started)
 	Events.match_finished.connect(_on_match_finished)
