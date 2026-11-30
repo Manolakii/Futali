@@ -544,3 +544,41 @@ Cómo se anota:
   - **Partido de 3 min solo IA:** Champaka 58 % y Pipo 64 %. Entra en la meta del 55 al 65 %.
   - **Conduciendo de 5 a 11 m:** Pipo ataja 78–88 % y Champaka 55–67 %.
   - **Mano a mano de 3 a 5 m:** Pipo ataja todo, porque sale a cortar; se le gana picándola o pasándola al costado, y eso la simulación no lo prueba. Champaka ataja 73–95 %.
+
+## 2026-11-30 — Fase 6: personajes y habilidades (Claude Code)
+
+### Asumido (números en `data/characters/` y `data/abilities/`; con F1, secciones PERSONAJE y HABILIDAD)
+
+- **Multiplicadores:** los de `PERSONAJES.md`, aplicados sobre los valores base de `player_base.tres`.
+  - **Tali:** "Velocidad ×0,95" vale también para el sprint.
+  - **Uwey:** la "precisión del pase" (×1,25) agranda la ayuda al apuntar los pases.
+  - **Pases:** la potencia de pase afecta el pase rasante, no el centro, que se calcula para caer donde está el compañero.
+  - **Tiros:** la potencia de tiro afecta todos los tiros, también el globo, el colocado y los remates de cabeza, volea y chilena.
+- **Habilidad:** LB, o E en teclado (ya estaba en el mapeo). Arriba de cada jugador hay una barrita celeste que se llena con el cooldown; llena, titila y el cartel dice "★ LB".
+- **Furia (Tali):** 5 s, con un cooldown de 18 s que cuenta desde que la usás.
+  - **Más bestia:** velocidad ×1,15, aceleración ×1,10 y tiro ×1,15.
+  - **Contacto:** gana todas las divididas, aunque el otro la haya agarrado hasta 0,2 s antes. La barrida llega ×1,4 y el empujón corre ×2.
+  - **Pero no toca fino:** el pase sale ×1,3 más fuerte.
+  - **Se ve:** mientras falta el modelo de Furia, la cápsula se agranda un 20 % y titila en rojo. Al activarla hay sacudida, un hitstop corto y "¡¡FURIAAA!!".
+- **Tiro de mercenario (Croco):** cooldown 12 s. Solo con la pelota al pie; si no, no hace nada ni gasta el cooldown. No se puede usar en el saque del medio.
+  - **Más de 15 m del arco:** cañonazo recto a 36 m/s, con hitstop y jugada épica si va al arco.
+  - **De 8 a 15 m:** comba de 24° a 21 m/s.
+  - **Menos de 8 m:** picada a 9 m/s + 8 m/s para arriba.
+  - **Apunta** con el doble de ayuda que un tiro común (×1,5).
+- **Paso de sombra (Agucci):** cooldown 8 s. Dash de 5 m en 0,15 s hacia donde apuntás, con la pelota pegada.
+  - **Intangible:** lo atraviesan los rivales, no lo pueden barrer ni empujar, y la pelota no rebota en nadie. Los arqueros sí lo frenan.
+  - **Al salir:** 0,2 s sin poder barrer.
+  - **Se ve violeta.** La estela de humo es un puf de partículas violetas al arrancar.
+- **La pared de Stewie (Uwey):** cooldown 14 s. Stewie aparece a 4 m, corriendo en diagonal hacia adelante y hacia el medio a 6,5 m/s, y dura 3 s.
+  - **El pase va a él:** mientras está, el pase de Uwey (A con el stick quieto, o apuntando más o menos para su lado) va a Stewie, un poco teledirigido.
+  - **La devuelve de primera:** a 17 m/s, adonde va a estar Uwey en 0,5 s.
+  - **No choca a nadie.** Si no le llega la pelota, se va saludando ("¡Chau!"). Es una cápsula chiquita del color del jugador.
+- **La IA usa las habilidades** cuando la situación lo pide, con un 25 % de chance cada vez que piensa:
+  - **Furia:** con el rival con pelota o una dividida a menos de 4,5 m.
+  - **Mercenario:** a menos de 22 m del arco.
+  - **Paso de sombra:** con un rival adelante a menos de 3 m.
+  - **Pared:** con un rival adelante a menos de 5 m, y después se la pasa a Stewie.
+- **El relator** a veces comenta las habilidades.
+- **Escena de prueba (F5 sin lobby):** los humanos son Tali; los lugares de IA o quietos son uno de cada personaje (P2 Croco, P3 Agucci, P4 Uwey), para ver todas las habilidades.
+- **Medición:** en 3 min solo de IA se usan todas las habilidades (Furia 8–9, Mercenario 6–8, Paso de sombra 4–6, Pared 4–8). Las atajadas cambian mucho de partido a partido porque hay pocos tiros; la medición firme sigue siendo la de 500 tiros (60–61 %).
+- **Modelos `.glb` y animaciones:** quedan pendientes. Los modelos se copian de TalinortIA y hay que pedirle al usuario dónde están (`CLAUDE.md`).

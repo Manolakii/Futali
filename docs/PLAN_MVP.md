@@ -151,12 +151,12 @@ Las ideas de la sección 16 del GDD, **de a una y probando cada una** antes de s
 
 **Tiene que andar:**
 
-- [ ] `CharacterStats` y `AbilityData` cargados desde `data/characters/`.
-- [ ] Las cuatro habilidades con cooldown: Furia de Tali, Tiro de mercenario de Croco, Paso de sombra de Agucci y La pared de Stewie.
-- [ ] HUD del cooldown de la habilidad cerca de cada jugador.
+- [x] `CharacterStats` y `AbilityData` cargados desde `data/characters/`.
+- [x] Las cuatro habilidades con cooldown: Furia de Tali, Tiro de mercenario de Croco, Paso de sombra de Agucci y La pared de Stewie.
+- [x] HUD del cooldown de la habilidad cerca de cada jugador.
 - [ ] Modelos `.glb` de Tali (Normal y Furia), Champaka y Pipo, copiados de TalinortIA, con el código de `PlayerModel` adaptado.
 - [ ] Animaciones de fútbol mínimas: **patear y atajar**. Pasar usa la de patear; barrer, festejar y el resto van después. Mientras falten, se usa Idle, Walk o Run y se anota.
-- [ ] Croco, Agucci y Uwey/Stewie siguen con cápsulas del color del jugador.
+- [x] Croco, Agucci y Uwey/Stewie siguen con cápsulas del color del jugador.
 
 **Pregunta para pasar de fase:** **¿cada personaje se siente distinto, y ninguna habilidad está rota?**
 
