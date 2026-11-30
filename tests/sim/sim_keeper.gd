@@ -6,8 +6,15 @@ extends GutTest
 const SCENE := preload("res://scenes/match.tscn")
 
 
-func _run_shots(count: int, label: String, tweak: Callable) -> void:
+## Espeja una posición calculada para el arco derecho (m = 1) al izquierdo (m = -1).
+func _mx(v: Vector2, m: float) -> Vector2:
+	return Vector2(v.x * m, v.y)
+
+
+func _run_shots(count: int, label: String, tweak: Callable, keeper_index: int = 1) -> void:
 	var scene: Node3D = SCENE.instantiate()
+	# Sin cámara lenta ni hitstop: van en tiempo real y la simulación corre más rápido.
+	scene.get_node("FeelFx").free()
 	add_child_autofree(scene)
 	var field: FieldPlay = scene.get_node("FieldPlay")
 	var ball: Ball = scene.get_node("Ball")
@@ -21,7 +28,9 @@ func _run_shots(count: int, label: String, tweak: Callable) -> void:
 	field.players.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
-	var keeper: Goalkeeper = field.keepers[1]
+	var keeper: Goalkeeper = field.keepers[keeper_index]
+	var m: float = keeper.side
+	var scorer: int = 0 if m > 0.0 else 1
 	var results := {"gol": 0, "atajada": 0, "afuera": 0}
 	var by_kind := {}
 	for i in count:
@@ -40,20 +49,23 @@ func _run_shots(count: int, label: String, tweak: Callable) -> void:
 			"de primera": speed = 22.0 * 1.12
 		ball.reset_to_center()
 		keeper.reset_position()
+		keeper.fatigue = 0.0
 		# Conduce hacia el arco medio segundo antes de patear (el arquero se va acomodando).
-		var run_dir: Vector2 = (Vector2(15.0, 0.0) - from).normalized()
+		var goal := Vector2(15.0 * m, 0.0)
+		from = _mx(from, m)
+		var run_dir: Vector2 = (goal - from).normalized()
 		ball.state.position = from - run_dir * 3.5
-		ball.state.position.x = clampf(ball.state.position.x, -14.0, 14.5)
+		ball.state.position.x = clampf(ball.state.position.x, -14.5, 14.5)
 		ball.state.position.y = clampf(ball.state.position.y, -8.5, 8.5)
 		for f in 30:
 			ball.state.velocity = run_dir * 7.0
 			await wait_physics_frames(1)
 		from = ball.state.position
-		dir = (Vector2(15.0, aim_z) - from).normalized()
-		var before: int = MatchState.rules.score[0]
+		var target := Vector2(15.0 * m, aim_z)
+		dir = (target - from).normalized()
+		var before: int = MatchState.rules.score[scorer]
 		if kind == "colocado":
-			var target := Vector2(15.0, aim_z)
-			var curve := KickLogic.curve_shot(from, target, Vector2(15.0, 0.0), speed, Balance.player_base.placed_curve_deg)
+			var curve := KickLogic.curve_shot(from, target, goal, speed, Balance.player_base.placed_curve_deg)
 			ball.kick(curve.launch * speed, lift, null)
 			ball.state.spin = curve.spin
 		else:
@@ -62,7 +74,7 @@ func _run_shots(count: int, label: String, tweak: Callable) -> void:
 		var outcome := "afuera"
 		for f in 120:
 			await wait_physics_frames(1)
-			if MatchState.rules.score[0] > before:
+			if MatchState.rules.score[scorer] > before:
 				outcome = "gol"
 				break
 			if ball.last_kicker == keeper:
@@ -84,15 +96,28 @@ func _run_shots(count: int, label: String, tweak: Callable) -> void:
 	pass_test("sim")
 
 
+func before_all() -> void:
+	# En la medición, con errores cómicos (como en un partido de verdad).
+	get_tree().root.get_node("GameSettings").set("keeper_blunders", true)
+
+
+func after_all() -> void:
+	get_tree().root.get_node("GameSettings").set("keeper_blunders", false)
+
+
 func test_current() -> void:
 	Balance.reload_all()
-	await _run_shots(500, "ACTUAL", func() -> void: pass)
+	await _run_shots(500, "PIPO", func() -> void: pass, 1)
+	Balance.reload_all()
+	await _run_shots(500, "CHAMPAKA", func() -> void: pass, 0)
 
 
 
 ## Un rival conduce de verdad hacia el arco (el arquero sale a achicar) y patea.
-func _run_carried_shots(count: int, label: String, tweak: Callable, min_dist: float = 5.0, max_dist: float = 11.0) -> void:
+func _run_carried_shots(count: int, label: String, tweak: Callable, min_dist: float = 5.0, max_dist: float = 11.0, keeper_index: int = 1) -> void:
 	var scene: Node3D = SCENE.instantiate()
+	# Sin cámara lenta ni hitstop: van en tiempo real y la simulación corre más rápido.
+	scene.get_node("FeelFx").free()
 	add_child_autofree(scene)
 	var field: FieldPlay = scene.get_node("FieldPlay")
 	var ball: Ball = scene.get_node("Ball")
@@ -105,20 +130,24 @@ func _run_carried_shots(count: int, label: String, tweak: Callable, min_dist: fl
 	var shooter: Player = field.players[0]
 	for p: Player in field.players:
 		p.set_physics_process(false)
-		p.position = Vector3(-14.0, 0.0, 8.0 - p.player_index)
+		p.position = Vector3(0.0, 0.0, 8.5 - p.player_index)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var keeper: Goalkeeper = field.keepers[1]
+	var keeper: Goalkeeper = field.keepers[keeper_index]
+	var m: float = keeper.side
+	var scorer: int = 0 if m > 0.0 else 1
+	shooter.team = scorer
 	var by_kind := {}
 	for i in count:
 		var kind: String = ["rasante", "cargado", "colocado"][i % 3]
 		var dist: float = rng.randf_range(min_dist, max_dist)
 		var ang: float = deg_to_rad(rng.randf_range(-35.0, 35.0))
-		var shot_from := Vector2(15.0, 0.0) - Vector2.from_angle(ang) * dist
-		var run_dir: Vector2 = (Vector2(15.0, 0.0) - shot_from).normalized()
+		var shot_from := _mx(Vector2(15.0, 0.0) - Vector2.from_angle(ang) * dist, m)
+		var run_dir: Vector2 = (Vector2(15.0 * m, 0.0) - shot_from).normalized()
 		var start: Vector2 = shot_from - run_dir * 5.0
 		ball.reset_to_center()
 		keeper.reset_position()
+		keeper.fatigue = 0.0
 		# Conduce 5 m hacia el arco (0,7 s): el arquero lo ve venir y sale.
 		var smothered: bool = false
 		for f in 42:
@@ -143,21 +172,21 @@ func _run_carried_shots(count: int, label: String, tweak: Callable, min_dist: fl
 			continue
 		var from: Vector2 = ball.state.position
 		var aim_z: float = rng.randf_range(-1.0, 1.0) * (Balance.field.goal_width * 0.5 - 0.3)
-		var dir: Vector2 = (Vector2(15.0, aim_z) - from).normalized()
-		var before: int = MatchState.rules.score[0]
+		var dir: Vector2 = (Vector2(15.0 * m, aim_z) - from).normalized()
+		var before: int = MatchState.rules.score[scorer]
 		field.controller = null
 		match kind:
 			"rasante": ball.kick(dir * 22.0, 0.0, shooter)
 			"cargado": ball.kick(dir * 30.0, 0.0, shooter)
 			"colocado":
-				var curve := KickLogic.curve_shot(from, Vector2(15.0, aim_z), Vector2(15.0, 0.0), 17.0, Balance.player_base.placed_curve_deg)
+				var curve := KickLogic.curve_shot(from, Vector2(15.0 * m, aim_z), Vector2(15.0 * m, 0.0), 17.0, Balance.player_base.placed_curve_deg)
 				ball.kick(curve.launch * 17.0, Balance.player_base.placed_lift, shooter)
 				ball.state.spin = curve.spin
 		Events.ball_kicked.emit(&"shot", 0.0, ball.get_center())
 		var outcome := "afuera"
 		for f in 120:
 			await wait_physics_frames(1)
-			if MatchState.rules.score[0] > before:
+			if MatchState.rules.score[scorer] > before:
 				outcome = "gol"
 				break
 			if ball.last_kicker == keeper:
@@ -179,10 +208,13 @@ func _run_carried_shots(count: int, label: String, tweak: Callable, min_dist: fl
 
 func test_carried() -> void:
 	Balance.reload_all()
-	await _run_carried_shots(180, "ACTUAL", func() -> void: pass)
-
+	await _run_carried_shots(180, "PIPO", func() -> void: pass, 5.0, 11.0, 1)
+	Balance.reload_all()
+	await _run_carried_shots(180, "CHAMPAKA", func() -> void: pass, 5.0, 11.0, 0)
 
 
 func test_carried_close() -> void:
 	Balance.reload_all()
-	await _run_carried_shots(120, "ACTUAL", func() -> void: pass, 2.5, 5.0)
+	await _run_carried_shots(120, "PIPO", func() -> void: pass, 2.5, 5.0, 1)
+	Balance.reload_all()
+	await _run_carried_shots(120, "CHAMPAKA", func() -> void: pass, 2.5, 5.0, 0)

@@ -14,6 +14,8 @@ func test_ai_only_match() -> void:
 func _match(label: String, tweak: Callable) -> void:
 	tweak.call()
 	var scene: Node3D = SCENE.instantiate()
+	# Sin cámara lenta ni hitstop: van en tiempo real y la simulación corre más rápido.
+	scene.get_node("FeelFx").free()
 	add_child_autofree(scene)
 	var field: FieldPlay = scene.get_node("FieldPlay")
 	await wait_physics_frames(2)
@@ -67,6 +69,8 @@ func _match(label: String, tweak: Callable) -> void:
 		gut.p("    gol: " + g)
 	gut.p("    objetos: ganados %d, usados %s" % [item_log["ganados"], str(item_log["usados"])])
 	gut.p("    choques: %s" % str(duels))
+	for k: Goalkeeper in field.keepers:
+		gut.p("    %s: %d atajadas, %d goles en contra (%d %%), cansancio final %d" % [k.stats.display_name, k.saves, k.goals_against, roundi(k.save_percent()), roundi(k.fatigue)])
 	Events.tackle_dodged.disconnect(on_dodge)
 	Events.player_wall_stunned.disconnect(on_wall)
 	Events.player_tackled.disconnect(on_tackled)
