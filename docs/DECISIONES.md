@@ -502,3 +502,45 @@ Cómo se anota:
 
 - **Si el que saca no saca, a los 5 s se libera el saque:** el reloj empieza a correr y los rivales ya pueden pasar la mitad de la cancha y entrar al círculo central a buscar la pelota. Antes el reloj corría pero los rivales seguían sin poder entrar, y el que iba ganando podía quedarse quieto hasta el final.
 - Sale el cartel "¡Dale que se va! Ya pueden entrar a buscarla".
+
+## 2026-11-30 — Fase 5: arqueros con personalidad (Claude Code)
+
+### Asumido (números en `data/goalkeepers/champaka.tres` y `pipo.tres`; con F1, secciones CHAMPAKA y PIPO)
+
+- **Quién ataja dónde:** Champaka defiende el arco izquierdo (Equipo Champaka) y Pipo el derecho (Equipo Pipo). El arquero "básico" de la Fase 3 (`basic.tres`) se borró.
+- **Los números de `ARQUERO_IA.md` se llevaron a la escala que ya se probó jugando.** El básico, que ya estaba ajustado, es la mitad de camino entre los dos:
+  - **Alcance al tirarse:** Champaka 0,95 m y Pipo 0,75 m hacia cada lado. El básico tenía 0,85 m.
+  - **Reacción:** Champaka 0,21 s y Pipo 0,15 s.
+  - **Globos:** Champaka tarda +0,45 s y Pipo +0,2 s. El doc decía +0,25 y +0,05, pero el básico ya tenía +0,35 porque los globos entraban todos.
+  - **Altura:** Champaka 1,9 m ("salta poco") y Pipo 2,4 m.
+  - **Cuerpo:** Champaka 0,48 m de radio y Pipo 0,38 m.
+  - Velocidad, distancia a la línea, extra por cruzado y tiempo en el piso: los del doc, con Champaka 1 s en el piso.
+- **Salir a achicar, por arquero** (antes era común a los dos):
+  - **Champaka casi no sale:** como mucho 1,8 m, desde 7 m, y se tira a los pies a menos de 1,8 m. La pelota suelta la va a buscar solo a menos de 3 m. Achica un poco igual, porque pediste que en el mano a mano cueste.
+  - **Pipo sale a cortar:** hasta 4,5 m, desde 10 m, y puede salir 3 m más allá del área. La pelota suelta la va a buscar a menos de 5 m.
+- **Punto ciego de Pipo:** su izquierda (el parche), visto desde donde mira. Los tiros hacia ese lado le suman +0,15 s, llega un 25 % menos y dice "¿Eh?". El parche se ve en la cápsula, del lado ciego.
+- **Panzazo (Champaka):** un tiro rasante (menos de 0,5 m) a más de 20 m/s, si no lo atrapa, lo despeja de panza a 24 m/s para adelante. Sale "¡PLOF! ¡Panzazo!" con sacudida.
+- **Abrazo de oso:** cuando Champaka la atrapa, se aplasta abrazándola el segundo que la retiene.
+- **Cansancio (común):**
+  - **Sube:** +25 por cada tiro que le llega (tope 100).
+  - **Baja:** −10 por segundo mientras no le patean.
+  - **Lo hace más lento:** +0,03 s de reacción por cada 25 (tope +0,12 s).
+  - **Se nota:** pasando 50 jadea (sube y baja) y se pone colorado.
+- **Errores cómicos:**
+  - **Cuándo:** 4 % base, más 1 % por cada 25 de cansancio. Solo en un tiro al que se tiró, nunca cuando le saca la pelota a uno que conduce.
+  - **Límite:** como mucho uno cada 60 s por arquero.
+  - **Champaka:** se le escapa entre las piernas (solo rasantes).
+  - **Pipo:** la ataja, se tropieza y le queda servida adelante.
+  - **Aviso:** sale "¡MOCO!" y el relator se burla.
+  - **En los tests están apagados** (`tests/pre_run.gd`) para que no fallen por azar, salvo en el test de errores.
+- **Festejos y enojos:** duran 0,9 s, con una frase en un globito arriba (las frases están en los `.tres`).
+  - **Ataja:** salta contento.
+  - **Tres atajadas seguidas:** festejo grande con otra frase.
+  - **Gol en contra:** tiembla y se pone rojo.
+  - **Error:** se inclina con vergüenza.
+- **Contador de debug:** en la línea de debug del HUD, las atajadas, los tiros y el porcentaje de cada arquero, y su cansancio.
+- **Medición** (`tests/sim/sim_keeper.gd`, ahora con los dos arqueros y sin cámara lenta, que antes falseaba un poco los números):
+  - **Tiros libres al arco:** Pipo ataja el 61 % y Champaka el 60 %.
+  - **Partido de 3 min solo IA:** Champaka 58 % y Pipo 64 %. Entra en la meta del 55 al 65 %.
+  - **Conduciendo de 5 a 11 m:** Pipo ataja 78–88 % y Champaka 55–67 %.
+  - **Mano a mano de 3 a 5 m:** Pipo ataja todo, porque sale a cortar; se le gana picándola o pasándola al costado, y eso la simulación no lo prueba. Champaka ataja 73–95 %.

@@ -135,13 +135,13 @@ Las ideas de la sección 16 del GDD, **de a una y probando cada una** antes de s
 
 **Tiene que andar:**
 
-- [ ] Champaka y Pipo con sus números distintos de `ARQUERO_IA.md` (todavía con cápsulas grandes).
-- [ ] Champaka: Abrazo de Oso, Panzazo, flojo en globos y cruzados, casi no sale.
-- [ ] Pipo: punto ciego del lado del parche y salidas a cortar.
-- [ ] Cansancio y errores cómicos, con el límite de uno cada 60 s.
-- [ ] Festejos y enojos de menos de 1 s (alcanza con una animación o un cartelito cada uno).
-- [ ] Tests de GUT para la reacción, el cansancio y el límite de errores.
-- [ ] Medición: un contador de debug con el porcentaje de atajadas. Meta: entre 55 % y 65 %.
+- [x] Champaka y Pipo con sus números distintos de `ARQUERO_IA.md` (todavía con cápsulas grandes).
+- [x] Champaka: Abrazo de Oso, Panzazo, flojo en globos y cruzados, casi no sale.
+- [x] Pipo: punto ciego del lado del parche y salidas a cortar.
+- [x] Cansancio y errores cómicos, con el límite de uno cada 60 s.
+- [x] Festejos y enojos de menos de 1 s (alcanza con una animación o un cartelito cada uno).
+- [x] Tests de GUT para la reacción, el cansancio y el límite de errores.
+- [x] Medición: un contador de debug con el porcentaje de atajadas. Meta: entre 55 % y 65 %.
 
 **Pregunta para pasar de fase:** **¿se nota la diferencia entre jugarle a Champaka y a Pipo, y se aprende a ganarles?**
 
